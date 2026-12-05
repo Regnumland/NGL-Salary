@@ -1,5 +1,5 @@
 // NGL-Salary — офлайн-кеш: спершу мережа, без інтернету — збережена копія.
-const CACHE = 'ngl-salary-v2';
+const CACHE = 'ngl-salary-v3';
 const FILES = ['./', 'index.html', 'style.css', 'calc.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
