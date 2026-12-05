@@ -1,6 +1,6 @@
 // NGL-Salary — офлайн-кеш: спершу мережа, без інтернету — збережена копія.
-const CACHE = 'ngl-salary-v5';
-const FILES = ['./', 'index.html', 'style.css', 'firebase-config.js', 'calc.js', 'cloud.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'ngl-salary-v6';
+const FILES = ['./', 'index.html', 'style.css', 'i18n.js', 'i18n/en.js', 'i18n/ru.js', 'i18n/pl.js', 'i18n/et.js', 'firebase-config.js', 'calc.js', 'cloud.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -224,6 +224,76 @@ body.signed-out .side, body.signed-out .scrim { display: none; }
 .prof-head div { display: grid; min-width: 0; }
 .prof-head b { font-size: 18px; }
 
+/* ---------- Сторінка входу (як у Driver-Aps) ---------- */
+.login { width: 100%; max-width: 420px; margin: 0 auto; padding: 0; display: grid; gap: 10px; }
+.login-hero { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.hero-icon { width: 84px; height: 84px; border-radius: 24px; display: grid; place-items: center; margin-bottom: 6px; color: #fff;
+  background: radial-gradient(circle at 50% 35%, rgba(96, 165, 250, .25), transparent 70%), linear-gradient(160deg, #1e3a8a, #0b1430);
+  border: 1px solid rgba(147, 197, 253, .18); box-shadow: 0 0 60px -10px rgba(59, 130, 246, .65), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.hero-icon svg { width: 60px; height: 60px; stroke: #60a5fa; stroke-width: 2; filter: drop-shadow(0 4px 14px rgba(37, 99, 235, .6)); }
+.hero-name { font-size: 30px; font-weight: 900; letter-spacing: -.01em; line-height: 1.1; }
+.hero-sub { color: var(--muted); font-size: 14px; font-weight: 700; }
+.login-lang { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); }
+.login-lang svg.i { width: 24px; height: 24px; }
+.login-lang select { min-width: 180px; height: 40px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .12); background: var(--field); color: var(--text); font-size: 16px; font-weight: 800; }
+.lang-card .login-lang { justify-content: flex-start; }
+.lang-card .login-lang select { flex: 1; }
+.auth { padding: 16px 18px; display: grid; gap: 10px; }
+.auth-h { margin: 0; text-align: center; font-size: 19px; font-weight: 900; }
+.lbl { letter-spacing: .02em; text-transform: none; font-size: 14px; }
+.check { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; cursor: pointer; user-select: none; }
+.check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.check .box { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); display: grid; place-items: center; flex-shrink: 0; color: transparent; }
+.check .box svg { width: 16px; height: 16px; stroke-width: 3; }
+.check input:checked + .box { background: var(--accent); border-color: transparent; color: #fff; }
+.check input:focus-visible + .box { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.btn.big { height: 52px; font-size: 17px; border-radius: 18px; }
+.auth .or { margin: 0; }
+.login .auth-form { gap: 10px; }
+.login .tx { height: 46px; }
+.login .btn.google { height: 48px; }
+.login .lbl { gap: 4px; }
+.login .check { font-size: 15px; }
+.login .check .box { width: 26px; height: 26px; }
+body.signed-out .main { padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.auth-wrap:has(.login) { min-height: 0; }
+@media (max-height: 760px) {
+  .login .lbl { font-size: 13px; }
+  .hero-icon { width: 64px; height: 64px; border-radius: 19px; margin-bottom: 2px; }
+  .hero-icon svg { width: 44px; height: 44px; }
+  .hero-name { font-size: 26px; }
+  .login { gap: 8px; }
+  .auth { gap: 8px; padding: 14px 16px; }
+  .login .tx { height: 42px; }
+  .btn.big { height: 48px; }
+  .login .btn.google { height: 44px; }
+}
+@media (max-height: 680px) {
+  .login-hero { grid-template-columns: auto auto; column-gap: 10px; align-items: center; justify-content: center; }
+  .hero-icon { width: 44px; height: 44px; border-radius: 13px; margin: 0; grid-row: span 2; }
+  .hero-icon svg { width: 30px; height: 30px; }
+  .hero-name { font-size: 22px; text-align: left; }
+  .hero-sub { font-size: 12px; text-align: left; }
+  .login-lang select { height: 36px; }
+  .auth-h { display: none; }
+  .login .tx { height: 40px; }
+  .btn.big { height: 46px; }
+  .login .btn.google { height: 42px; }
+  .note.center { font-size: 12px; }
+}
+@media (max-height: 600px) {
+  .login { gap: 6px; }
+  .auth { gap: 6px; padding: 12px 14px; }
+  .login .tx { height: 38px; }
+  .btn.big { height: 42px; }
+  .login .btn.google { height: 40px; }
+  .ver { display: none; }
+}
+.link.center { display: block; margin: -4px auto; padding: 4px 0; font-size: 15px; color: var(--muted); }
+.note.center { text-align: center; margin: 0; }
+.note .link { padding: 0; font-size: 13px; }
+.ver { text-align: center; color: var(--muted); font-weight: 800; font-size: 13px; letter-spacing: .04em; margin: 0; }
+
 /* ---------- Проєкти й користувачі ---------- */
 .tile-btn.sm { width: 40px; height: 40px; border-radius: 13px; }
 .tile-btn.sm svg { width: 18px; height: 18px; }

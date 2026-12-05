@@ -3,6 +3,9 @@
 (() => {
   'use strict';
   const C = window.NGLCalc;
+  const I18N = window.NGLi18n;
+  const T = I18N.t;
+  const VERSION = '0.0.1';
   const KEY = 'ngl-salary:v1';
 
   // ---------- Сховище ----------
@@ -12,7 +15,7 @@
   const keyFor = () => (me ? KEY + ':' + me.uid : KEY);
   let role = 'worker';      // admin | manager | worker
   let membership = null;    // { projectName, managerName } — якщо працівник у проєкті
-  const ROLES = { admin: 'Адмін', manager: 'Керівник', worker: 'Працівник' };
+  const ROLES = { admin: T('Адмін'), manager: T('Керівник'), worker: T('Працівник') };
   const isStaff = () => role === 'admin' || role === 'manager';
   // Дані команди (для керівника й адміна)
   const team = { seq: 0, loading: false, loaded: false, err: '', projects: [], members: [], people: [], roles: {}, users: {}, open: null };
@@ -29,7 +32,7 @@
   }
   let db = load(keyFor());
   const store = () => {
-    try { localStorage.setItem(keyFor(), JSON.stringify(db)); } catch (e) { toast('Не вдалося зберегти: ' + e.message, true); }
+    try { localStorage.setItem(keyFor(), JSON.stringify(db)); } catch (e) { toast(T('Не вдалося зберегти: ') + e.message, true); }
   };
   const save = () => {
     db.updatedAt = Date.now();
@@ -42,16 +45,16 @@
   const dstr = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const today = () => dstr(new Date());
   const hm = (d) => pad(d.getHours()) + ':' + pad(d.getMinutes());
-  const MONTHS = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
-  const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
-  const WD = ['Неділя', 'Понеділок', 'Вівторок', 'Середа', 'Четвер', 'Пʼятниця', 'Субота'];
-  const WD_S = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+  const MONTHS = [T('Січень'), T('Лютий'), T('Березень'), T('Квітень'), T('Травень'), T('Червень'), T('Липень'), T('Серпень'), T('Вересень'), T('Жовтень'), T('Листопад'), T('Грудень')];
+  const MONTHS_GEN = [T('січня'), T('лютого'), T('березня'), T('квітня'), T('травня'), T('червня'), T('липня'), T('серпня'), T('вересня'), T('жовтня'), T('листопада'), T('грудня')];
+  const WD = [T('Неділя'), T('Понеділок'), T('Вівторок'), T('Середа'), T('Четвер'), T('Пʼятниця'), T('Субота')];
+  const WD_S = [T('Нд'), T('Пн'), T('Вт'), T('Ср'), T('Чт'), T('Пт'), T('Сб')];
   const parseD = (s) => new Date(s + 'T12:00:00');
   const dayLabel = (s) => { const d = parseD(s); return WD_S[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS_GEN[d.getMonth()]; };
   const ymOf = (s) => s.slice(0, 7);
   const shiftYm = (ym, k) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); };
 
-  const TYPES = [{ id: 'office', name: 'Офіс' }, { id: 'remote', name: 'Віддалено' }, { id: 'trip', name: 'Відрядження' }, { id: 'other', name: 'Інше' }];
+  const TYPES = [{ id: 'office', name: T('Офіс') }, { id: 'remote', name: T('Віддалено') }, { id: 'trip', name: T('Відрядження') }, { id: 'other', name: T('Інше') }];
   const typeName = (id) => (TYPES.find((t) => t.id === id) || TYPES[0]).name;
 
   // ---------- Стан екрана ----------
@@ -79,6 +82,7 @@
     down: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
     up: '<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     team: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
@@ -99,11 +103,11 @@
 
   // ---------- Навігація ----------
   const NAV_ALL = [
-    { id: 'home', name: 'Години', icon: 'clock' },
-    { id: 'calendar', name: 'Календар', icon: 'cal' },
-    { id: 'team', name: 'Проєкти', icon: 'team', staff: true },
-    { id: 'users', name: 'Користувачі', icon: 'users', admin: true },
-    { id: 'settings', name: 'Налаштування', icon: 'gear' }
+    { id: 'home', name: T('Години'), icon: 'clock' },
+    { id: 'calendar', name: T('Календар'), icon: 'cal' },
+    { id: 'team', name: T('Проєкти'), icon: 'team', staff: true },
+    { id: 'users', name: T('Користувачі'), icon: 'users', admin: true },
+    { id: 'settings', name: T('Налаштування'), icon: 'gear' }
   ];
   const navItems = () => NAV_ALL.filter((n) => (!n.staff || isStaff()) && (!n.admin || role === 'admin'));
 
@@ -111,10 +115,10 @@
     document.getElementById('side').innerHTML = `
       <div class="brand"><div class="logo">${ic('logo')}</div><span><span style="color:#22c55e">N</span><span style="color:#86efac">G</span><span style="color:#22c55e">L</span><b style="color:#93c5fd">-Salary</b></span></div>
       <nav>${navItems().map((n) => `<button class="nav ${ui.view === n.id || (ui.view === 'worker' && n.id === 'team') ? 'on' : ''}" data-act="view" data-v="${n.id}"><span>${ic(n.icon)}</span>${n.name}</button>`).join('')}</nav>
-      <button class="btn pri add" data-act="add">${ic('plus')} Додати години</button>
-      <button class="btn" data-act="export">${ic('down')} Excel за місяць</button>
-      ${me ? `<button class="who" data-act="view" data-v="settings" aria-label="Профіль">${avatar()}<span><b>${esc(me.name || 'Без імені')}</b><small>${ROLES[role]} · ${esc(me.email)}</small></span></button>` : ''}
-      <div class="foot">${me ? 'Дані синхронізуються з вашим профілем. Без інтернету теж працює.' : 'Дані зберігаються лише на цьому пристрої.'}</div>`;
+      <button class="btn pri add" data-act="add">${ic('plus')} ${T('Додати години')}</button>
+      <button class="btn" data-act="export">${ic('down')} ${T('Excel за місяць')}</button>
+      ${me ? `<button class="who" data-act="view" data-v="settings" aria-label="${T('Профіль')}">${avatar()}<span><b>${esc(me.name || T('Без імені'))}</b><small>${ROLES[role]} · ${esc(me.email)}</small></span></button>` : ''}
+      <div class="foot">${me ? T('Дані синхронізуються з вашим профілем. Без інтернету теж працює.') : T('Дані зберігаються лише на цьому пристрої.')}</div>`;
     if (!document.getElementById('scrim')) { const sc = document.createElement('div'); sc.id = 'scrim'; sc.className = 'scrim'; sc.dataset.act = 'drawer-close'; document.body.appendChild(sc); }
   }
 
@@ -124,27 +128,37 @@
   }
 
   // ---------- Вхід ----------
-  const auth = { mode: 'login', busy: false, err: '', info: '' };
+  const auth = { mode: 'login', busy: false, err: '', info: '', remember: true };
+  function langSelect(id) {
+    return `<label class="login-lang">${ic('globe')}<select id="${id}" data-lang-select aria-label="${T('Мова / Language')}">${I18N.LANGS.map((l) => `<option value="${l.id}" ${l.id === I18N.lang ? 'selected' : ''}>${l.name}</option>`).join('')}</select></label>`;
+  }
   function viewAuth() {
     const reg = auth.mode === 'register';
-    return `<div class="auth-wrap"><div class="card auth">
-      <div class="auth-logo"><div class="logo">${ic('logo')}</div><span><span style="color:#22c55e">N</span><span style="color:#86efac">G</span><span style="color:#22c55e">L</span><b style="color:#93c5fd">-Salary</b></span></div>
-      <h1 class="hello" style="margin:18px 0 4px">${reg ? 'Новий профіль' : 'Вхід у профіль'}</h1>
-      <p class="note" style="margin:0 0 18px">Свої години, ставки й заробіток — на телефоні та ПК.</p>
-      <button class="btn google" data-act="g-login" ${auth.busy ? 'disabled' : ''}><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Увійти через Google</button>
-      <div class="or"><span>або e-mail</span></div>
-      <form id="authForm" class="auth-form" novalidate>
-        ${reg ? `<label class="lbl">Імʼя<input class="tx" id="a-name" autocomplete="name" placeholder="Як тебе звати"></label>` : ''}
-        <label class="lbl">E-mail<input class="tx" id="a-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required></label>
-        <label class="lbl">Пароль<input class="tx" id="a-pass" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" placeholder="${reg ? 'Щонайменше 6 символів' : 'Пароль'}" required></label>
-        ${auth.err ? `<div class="auth-err" role="alert">${esc(auth.err)}</div>` : ''}
-        ${auth.info ? `<div class="auth-info" role="status">${esc(auth.info)}</div>` : ''}
-        <button class="btn pri" type="submit" ${auth.busy ? 'disabled' : ''}>${auth.busy ? 'Зачекай…' : reg ? 'Створити профіль' : 'Увійти'}</button>
-      </form>
-      <div class="auth-links">
-        ${reg ? `<button class="link" data-act="a-mode" data-v="login">Уже є профіль? Увійти</button>` : `<button class="link" data-act="a-mode" data-v="register">Створити профіль</button><button class="link" data-act="a-reset">Забули пароль?</button>`}
+    return `<div class="login">
+      <div class="login-hero">
+        <div class="hero-icon">${ic('logo')}</div>
+        <div class="hero-name"><span style="color:#22c55e">N</span><span style="color:#86efac">G</span><span style="color:#22c55e">L</span><span style="color:#eef2ff">-Salary</span></div>
+        <div class="hero-sub">${T('Облік робочих годин і зарплати')}</div>
       </div>
-    </div></div>`;
+      ${langSelect('loginLang')}
+      <section class="card auth">
+        <h2 class="auth-h">${reg ? T('Новий профіль') : T('Вхід')}</h2>
+        <form id="authForm" class="auth-form" novalidate>
+          ${reg ? `<label class="lbl">${T('Імʼя')}<input class="tx" id="a-name" autocomplete="name"></label>` : ''}
+          <label class="lbl">Email<input class="tx" id="a-email" type="email" autocomplete="email" inputmode="email" value="${esc(sessionStorage.getItem('ngl-salary:email') || '')}" required></label>
+          <label class="lbl">${T('Пароль')}<input class="tx" id="a-pass" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" placeholder="${reg ? T('Щонайменше 6 символів') : ''}" required></label>
+          <label class="check"><input id="a-remember" type="checkbox" ${auth.remember ? 'checked' : ''}><span class="box">${ic('check')}</span>${T('Запамʼятати мене')}</label>
+          ${auth.err ? `<div class="auth-err" role="alert">${esc(auth.err)}</div>` : ''}
+          ${auth.info ? `<div class="auth-info" role="status">${esc(auth.info)}</div>` : ''}
+          <button class="btn pri big" type="submit" ${auth.busy ? 'disabled' : ''}>${auth.busy ? T('Зачекай…') : reg ? T('Створити профіль') : T('Увійти')}</button>
+        </form>
+        <div class="or"><span>${T('або')}</span></div>
+        <button class="btn google" data-act="g-login" ${auth.busy ? 'disabled' : ''}><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> ${T('Увійти через Google')}</button>
+        ${reg ? '' : `<button class="link center" data-act="a-reset">${T('Забули пароль?')}</button>`}
+        <p class="note center">${reg ? `${T('Уже є профіль?')} <button class="link" data-act="a-mode" data-v="login">${T('Увійти')}</button>` : `${T('Немає профілю?')} <button class="link" data-act="a-mode" data-v="register">${T('Створити профіль')}</button>`}</p>
+      </section>
+      <p class="ver">${T('Версія')} ${VERSION} ${T('альфа')}</p>
+    </div>`;
   }
   async function authRun(fn) {
     auth.busy = true; auth.err = ''; auth.info = ''; render();
@@ -161,19 +175,19 @@
 
   function topBar() {
     return `<div class="top">
-      <button class="tile-btn menu-btn" data-act="menu" aria-label="Меню">${ic('menu')}</button>
+      <button class="tile-btn menu-btn" data-act="menu" aria-label="${T('Меню')}">${ic('menu')}</button>
       <div class="logo">${ic('logo')}</div>
       <div class="brand"><span><span style="color:#22c55e">N</span><span style="color:#86efac">G</span><span style="color:#22c55e">L</span><b>-Salary</b></span></div>
-      <button class="tile-btn add-btn" data-act="add" aria-label="Додати години">${ic('plus')}</button>
+      <button class="tile-btn add-btn" data-act="add" aria-label="${T('Додати години')}">${ic('plus')}</button>
     </div>`;
   }
 
   function monthBar() {
     const [y, m] = ui.ym.split('-').map(Number);
     return `<div class="month">
-      <button class="tile-btn" data-act="month" data-k="-1" aria-label="Попередній місяць">${ic('left')}</button>
+      <button class="tile-btn" data-act="month" data-k="-1" aria-label="${T('Попередній місяць')}">${ic('left')}</button>
       <h2>${MONTHS[m - 1]} ${y}</h2>
-      <button class="tile-btn" data-act="month" data-k="1" aria-label="Наступний місяць">${ic('right')}</button>
+      <button class="tile-btn" data-act="month" data-k="1" aria-label="${T('Наступний місяць')}">${ic('right')}</button>
     </div>`;
   }
 
@@ -183,13 +197,13 @@
     if (r) {
       const started = new Date(r.startedAt);
       return `<div class="card hl shift">
-        <div class="t"><div class="eyebrow">На зміні з ${hm(started)}</div><div class="timer" id="timer">${elapsed(r.startedAt)}</div></div>
-        <button class="big-btn stop" data-act="stop">${ic('stop')} Закінчити</button>
+        <div class="t"><div class="eyebrow">${T('На зміні з')} ${hm(started)}</div><div class="timer" id="timer">${elapsed(r.startedAt)}</div></div>
+        <button class="big-btn stop" data-act="stop">${ic('stop')} ${T('Закінчити')}</button>
       </div>`;
     }
     return `<div class="card shift">
-      <div class="t"><div class="eyebrow">Зміна</div><div class="timer">0:00:00</div></div>
-      <button class="big-btn" data-act="start">${ic('play')} Почати</button>
+      <div class="t"><div class="eyebrow">${T('Зміна')}</div><div class="timer">0:00:00</div></div>
+      <button class="big-btn" data-act="start">${ic('play')} ${T('Почати')}</button>
     </div>`;
   }
   function elapsed(ts) {
@@ -200,16 +214,16 @@
   function earningsCard(sum) {
     const st = db.settings;
     const rows = [
-      ['Години · ' + C.fmtHM(sum.workMin) + ' × ' + money(C.num(st.rate)), sum.pay.base],
-      ['Нічні · ' + C.fmtHM(sum.nightMin) + ' · +' + C.num(st.nightPct) + '%', sum.pay.night],
-      ['Переробка · ' + C.fmtHM(sum.overMin) + ' · +' + C.num(st.overPct) + '%', sum.pay.over],
-      ['Строчки · ' + sum.lines.toLocaleString('uk-UA'), sum.pay.lines],
-      ['Тонаж · ' + numStr(C.round2(sum.tons)) + ' т', sum.pay.tons],
-      ['Вихідні · ' + sum.weekendDays, sum.pay.weekend]
+      [T('Години · ') + C.fmtHM(sum.workMin) + ' × ' + money(C.num(st.rate)), sum.pay.base],
+      [T('Нічні · ') + C.fmtHM(sum.nightMin) + ' · +' + C.num(st.nightPct) + '%', sum.pay.night],
+      [T('Переробка · ') + C.fmtHM(sum.overMin) + ' · +' + C.num(st.overPct) + '%', sum.pay.over],
+      [T('Строчки · ') + sum.lines.toLocaleString('uk-UA'), sum.pay.lines],
+      [T('Тонаж · ') + numStr(C.round2(sum.tons)) + T(' т'), sum.pay.tons],
+      [T('Вихідні · ') + sum.weekendDays, sum.pay.weekend]
     ];
     return `<div class="card hl">
       <div class="rows">${rows.map(([l, v]) => `<div class="row"><span>${esc(l)}</span><span>${money(v)}</span></div>`).join('')}</div>
-      <div class="total"><span class="eyebrow">Разом за місяць</span><b>${money(sum.pay.total)}</b></div>
+      <div class="total"><span class="eyebrow">${T('Разом за місяць')}</span><b>${money(sum.pay.total)}</b></div>
     </div>`;
   }
 
@@ -218,8 +232,8 @@
     const isToday = e.date === today();
     return `<${readOnly ? 'div' : 'button'} class="item" ${readOnly ? '' : `data-act="edit" data-id="${esc(e.id)}"`}>
       <div class="ico ${isToday ? 'live' : ''}">${ic('check')}</div>
-      <div class="tx"><b>${esc(dayLabel(e.date))}</b><span>${esc(typeName(e.type))} · ${esc(e.start)}–${esc(e.end)}${C.num(e.brk) ? ' · перерва ' + C.num(e.brk) + ' хв' : ''}</span></div>
-      <div class="rt">${C.num(e.bonus) ? '<span class="pill ok">вихідний</span>' : (C.nightMinutes(e, db.settings) ? '<span class="pill">нічні</span>' : '')}<b>${C.fmtHM(w)}</b></div>
+      <div class="tx"><b>${esc(dayLabel(e.date))}</b><span>${esc(typeName(e.type))} · ${esc(e.start)}–${esc(e.end)}${C.num(e.brk) ? T(' · перерва ') + C.num(e.brk) + T(' хв') : ''}</span></div>
+      <div class="rt">${C.num(e.bonus) ? `<span class="pill ok">${T('вихідний')}</span>` : (C.nightMinutes(e, db.settings) ? `<span class="pill">${T('нічні')}</span>` : '')}<b>${C.fmtHM(w)}</b></div>
     </${readOnly ? 'div' : 'button'}>`;
   }
 
@@ -244,37 +258,37 @@
       <h1 class="hello">${greet()}</h1>
       <div class="cols"><div>
         ${shiftCard()}
-        <div class="sec"><span class="eyebrow">Місяць</span></div>
+        <div class="sec"><span class="eyebrow">${T('Місяць')}</span></div>
         ${monthBar()}
         <div class="card hero">
           <div class="ring">
             <svg viewBox="0 0 132 132" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>
               <circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16"/>
               ${dash > 0.5 ? `<circle cx="66" cy="66" r="${R}" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${L.toFixed(1)}"/>` : ''}</svg>
-            <div class="c"><b>${pct}<span style="font-size:18px;color:#c7d2fe">%</span></b><small>НОРМИ</small></div>
+            <div class="c"><b>${pct}<span style="font-size:18px;color:#c7d2fe">%</span></b><small>${T('НОРМИ')}</small></div>
           </div>
           <div class="kv">
-            <div><div class="eyebrow">Відпрацьовано</div><div class="v xl">${C.fmtHM(sum.workMin)}</div><div class="sub">з ${C.fmtHM(sum.normMin)} · ${left ? 'ще ' + C.fmtHM(left) : 'норму виконано'}</div></div>
-            <div><div class="eyebrow">Заробіток</div><div class="v money">${money(sum.pay.total)}</div></div>
+            <div><div class="eyebrow">${T('Відпрацьовано')}</div><div class="v xl">${C.fmtHM(sum.workMin)}</div><div class="sub">${T('з')} ${C.fmtHM(sum.normMin)} · ${left ? T('ще ') + C.fmtHM(left) : T('норму виконано')}</div></div>
+            <div><div class="eyebrow">${T('Заробіток')}</div><div class="v money">${money(sum.pay.total)}</div></div>
           </div>
         </div>
         <div class="stats">
-          <div class="stat"><div class="eyebrow">Сьогодні</div><div class="v">${C.fmtHM(todayMin)}</div></div>
-          <div class="stat"><div class="eyebrow">Днів</div><div class="v">${sum.workedDays}</div></div>
-          <div class="stat"><div class="eyebrow">Середнє</div><div class="v">${C.fmtHM(sum.avgMin)}</div></div>
+          <div class="stat"><div class="eyebrow">${T('Сьогодні')}</div><div class="v">${C.fmtHM(todayMin)}</div></div>
+          <div class="stat"><div class="eyebrow">${T('Днів')}</div><div class="v">${sum.workedDays}</div></div>
+          <div class="stat"><div class="eyebrow">${T('Середнє')}</div><div class="v">${C.fmtHM(sum.avgMin)}</div></div>
         </div>
-        <div class="sec"><span class="eyebrow">Дні місяця</span><span class="eyebrow">${C.fmtHM(sum.workMin)}</span></div>
+        <div class="sec"><span class="eyebrow">${T('Дні місяця')}</span><span class="eyebrow">${C.fmtHM(sum.workMin)}</span></div>
         <div class="card"><div class="bars">${bars}</div><div class="bars-axis"><span>1</span><span>${Math.ceil(dim / 2)}</span><span>${dim}</span></div></div>
       </div><div>
-        <div class="sec"><span class="eyebrow">Заробіток</span><span class="eyebrow">${esc(sym())}</span></div>
+        <div class="sec"><span class="eyebrow">${T('Заробіток')}</span><span class="eyebrow">${esc(sym())}</span></div>
         ${earningsCard(sum)}
-        <div class="sec"><span class="eyebrow">Записи</span><span class="eyebrow">${list.length}</span></div>
-        <div class="feed">${list.length ? list.map(feedItem).join('') : `<div class="card empty"><b>Ще немає записів за цей місяць</b>Натисни «Почати», коли починаєш працювати, або додай години вручну.<div class="btns" style="margin-top:14px"><button class="btn pri" data-act="add">${ic('plus')} Додати години</button></div></div>`}</div>
+        <div class="sec"><span class="eyebrow">${T('Записи')}</span><span class="eyebrow">${list.length}</span></div>
+        <div class="feed">${list.length ? list.map(feedItem).join('') : `<div class="card empty"><b>${T('Ще немає записів за цей місяць')}</b>${T('Натисни «Почати», коли починаєш працювати, або додай години вручну.')}<div class="btns" style="margin-top:14px"><button class="btn pri" data-act="add">${ic('plus')} ${T('Додати години')}</button></div></div>`}</div>
       </div></div>`;
   }
   function greet() {
     const h = new Date().getHours();
-    return h < 5 ? 'Доброї ночі!' : h < 12 ? 'Доброго ранку!' : h < 18 ? 'Добрий день!' : 'Добрий вечір!';
+    return h < 5 ? T('Доброї ночі!') : h < 12 ? T('Доброго ранку!') : h < 18 ? T('Добрий день!') : T('Добрий вечір!');
   }
 
   // ---------- Календар ----------
@@ -290,26 +304,26 @@
     for (let d = 1; d <= dim; d++) {
       const ds = ui.ym + '-' + pad(d), v = sum.days[ds] || 0;
       const cls = ['day', C.isWeekend(ds) ? 'we' : '', v ? (v > normDay ? 'more' : v === normDay ? 'norm' : 'less') : '', ds === today() ? 'today' : '', ds === ui.sel ? 'sel' : ''].join(' ');
-      cells += `<button class="${cls}" data-act="sel" data-d="${ds}" aria-label="${d} ${MONTHS_GEN[m - 1]}${v ? ', ' + C.fmtHM(v) + ' год' : ''}"><b>${d}</b><small>${v ? C.fmtHM(v) : ''}</small></button>`;
+      cells += `<button class="${cls}" data-act="sel" data-d="${ds}" aria-label="${d} ${MONTHS_GEN[m - 1]}${v ? ', ' + C.fmtHM(v) + T(' год') : ''}"><b>${d}</b><small>${v ? C.fmtHM(v) : ''}</small></button>`;
     }
     const dayEntries = db.entries.filter((e) => e.date === ui.sel).sort((a, b) => a.start.localeCompare(b.start));
     return topBar() + `
       <div class="cols"><div>
         ${monthBar()}
         <div class="card">
-          <div class="cal-head">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map((x) => `<span>${x}</span>`).join('')}</div>
+          <div class="cal-head">${[T('Пн'), T('Вт'), T('Ср'), T('Чт'), T('Пт'), T('Сб'), T('Нд')].map((x) => `<span>${x}</span>`).join('')}</div>
           <div class="cal">${cells}</div>
-          <div class="legend"><span><i style="background:rgba(37,99,235,.7)"></i>8 год</span><span><i style="background:rgba(34,197,94,.5)"></i>Більше 8</span><span><i style="background:rgba(255,255,255,.18)"></i>Менше 8</span></div>
+          <div class="legend"><span><i style="background:rgba(37,99,235,.7)"></i>${T('8 год')}</span><span><i style="background:rgba(34,197,94,.5)"></i>${T('Більше 8')}</span><span><i style="background:rgba(255,255,255,.18)"></i>${T('Менше 8')}</span></div>
         </div>
         <div class="stats">
-          <div class="stat"><div class="eyebrow">Разом</div><div class="v">${C.fmtHM(sum.workMin)}</div></div>
-          <div class="stat"><div class="eyebrow">Норма</div><div class="v">${C.fmtHM(sum.normMin)}</div></div>
-          <div class="stat"><div class="eyebrow">Заробіток</div><div class="v" style="color:#4ade80;font-size:16px">${money(sum.pay.total)}</div></div>
+          <div class="stat"><div class="eyebrow">${T('Разом')}</div><div class="v">${C.fmtHM(sum.workMin)}</div></div>
+          <div class="stat"><div class="eyebrow">${T('Норма')}</div><div class="v">${C.fmtHM(sum.normMin)}</div></div>
+          <div class="stat"><div class="eyebrow">${T('Заробіток')}</div><div class="v" style="color:#4ade80;font-size:16px">${money(sum.pay.total)}</div></div>
         </div>
       </div><div>
         <div class="sec"><span class="eyebrow">${esc(dayLabel(ui.sel))}</span><span class="eyebrow">${C.fmtHM(dayEntries.reduce((a, e) => a + C.workMinutes(e), 0))}</span></div>
-        <div class="feed">${dayEntries.map(feedItem).join('') || `<div class="card empty"><b>${C.isWeekend(ui.sel) ? 'Вихідний' : 'Немає запису'}</b>За цей день годин ще немає.</div>`}</div>
-        <div class="btns" style="margin-top:12px"><button class="btn dash" data-act="add" data-d="${ui.sel}">${ic('plus')} Додати години за цей день</button></div>
+        <div class="feed">${dayEntries.map(feedItem).join('') || `<div class="card empty"><b>${C.isWeekend(ui.sel) ? T('Вихідний') : T('Немає запису')}</b>${T('За цей день годин ще немає.')}</div>`}</div>
+        <div class="btns" style="margin-top:12px"><button class="btn dash" data-act="add" data-d="${ui.sel}">${ic('plus')} ${T('Додати години за цей день')}</button></div>
       </div></div>`;
   }
 
@@ -326,53 +340,55 @@
 
   function viewSettings() {
     const st = db.settings, s = sym();
-    const tiers = (st.weekendTiers || []).map((t, i) => `<div class="inp"><em>${i + 1}-й</em><input id="tier-${i}" data-tier="${i}" inputmode="decimal" value="${numStr(t)}" aria-label="Доплата за вихідний ${i + 1}"><em>${s}</em><button class="x" data-act="tier-del" data-i="${i}" aria-label="Прибрати суму ${i + 1}">${ic('x')}</button></div>`).join('');
+    const tiers = (st.weekendTiers || []).map((t, i) => `<div class="inp"><em>${i + 1}.</em><input id="tier-${i}" data-tier="${i}" inputmode="decimal" value="${numStr(t)}" aria-label="${T('Доплата за вихідний {0}', i + 1)}"><em>${s}</em><button class="x" data-act="tier-del" data-i="${i}" aria-label="${T('Прибрати суму {0}', i + 1)}">${ic('x')}</button></div>`).join('');
     return topBar() + `
-      <div class="eyebrow">Оплата і норми</div>
-      <h1 class="hello">Налаштування</h1>
+      <div class="eyebrow">${T('Оплата і норми')}</div>
+      <h1 class="hello">${T('Налаштування')}</h1>
       <div class="cols"><div>
-        ${me ? `<div class="sec"><span class="eyebrow">Профіль</span></div>
+        ${me ? `<div class="sec"><span class="eyebrow">${T('Профіль')}</span></div>
         <div class="card prof">
-          <div class="prof-head">${avatar(true)}<div><b>${esc(me.name || 'Без імені')}</b><small>${esc(me.email)}</small></div><span class="pill role-${role}">${ROLES[role]}</span></div>
-          ${membership ? `<div class="note">Проєкт: <b style="color:var(--text)">${esc(membership.projectName)}</b> · керівник ${esc(membership.managerName || '—')}</div>` : (role === 'worker' ? '<div class="note">Ти ще не в проєкті. Керівник може додати тебе за e-mail.</div>' : '')}
-          <label class="lbl">Імʼя<input class="tx" id="p-name" data-prof="name" value="${esc(me.name)}" placeholder="Як тебе звати" autocomplete="name"></label>
-          <button class="btn" data-act="logout">${ic('x')} Вийти з профілю</button>
+          <div class="prof-head">${avatar(true)}<div><b>${esc(me.name || T('Без імені'))}</b><small>${esc(me.email)}</small></div><span class="pill role-${role}">${ROLES[role]}</span></div>
+          ${membership ? `<div class="note">${T('Проєкт:')} <b style="color:var(--text)">${esc(membership.projectName)}</b> ${T('· керівник')} ${esc(membership.managerName || '—')}</div>` : (role === 'worker' ? `<div class="note">${T('Ти ще не в проєкті. Керівник може додати тебе за e-mail.')}</div>` : '')}
+          <label class="lbl">${T('Імʼя')}<input class="tx" id="p-name" data-prof="name" value="${esc(me.name)}" placeholder="${T('Як тебе звати')}" autocomplete="name"></label>
+          <button class="btn" data-act="logout">${ic('x')} ${T('Вийти з профілю')}</button>
         </div>` : ''}
-        <div class="sec"><span class="eyebrow">Валюта</span></div>
-        <div class="seg">${Object.entries(C.CURRENCIES).map(([k, c]) => `<button class="chip ${st.currency === k ? 'on' : ''}" data-act="cur" data-v="${k}">${c.sym} ${c.name}</button>`).join('')}</div>
-        <div class="sec"><span class="eyebrow">Робочий час</span></div>
+        <div class="sec"><span class="eyebrow">${T('Мова')}</span></div>
+        <div class="card lang-card">${langSelect('settingsLang')}</div>
+        <div class="sec"><span class="eyebrow">${T('Валюта')}</span></div>
+        <div class="seg">${Object.entries(C.CURRENCIES).map(([k, c]) => `<button class="chip ${st.currency === k ? 'on' : ''}" data-act="cur" data-v="${k}">${c.sym} ${T(c.name)}</button>`).join('')}</div>
+        <div class="sec"><span class="eyebrow">${T('Робочий час')}</span></div>
         <div class="card" style="padding:4px 16px">
-          ${field('norm', 'Н', 'b', 'Норма на місяць', 'Скільки годин — повна норма', 'год')}
-          ${field('rate', esc(s), 'b', 'Ставка за годину', 'Звичайна година', esc(s))}
+          ${field('norm', T('Н'), 'b', T('Норма на місяць'), T('Скільки годин — повна норма'), T('год'))}
+          ${field('rate', esc(s), 'b', T('Ставка за годину'), T('Звичайна година'), esc(s))}
         </div>
-        <div class="sec"><span class="eyebrow">Доплати</span></div>
+        <div class="sec"><span class="eyebrow">${T('Доплати')}</span></div>
         <div class="card" style="padding:4px 16px">
-          ${field('nightPct', '☾', 'v', 'Нічні години', 'Доплата до ставки', '%', [10, 15, 20, 25, 50])}
-          ${field('nightFrom', '→', 'v', 'Ніч з', 'Початок нічних годин', '')}
-          ${field('nightTo', '←', 'v', 'Ніч до', 'Кінець нічних годин', '')}
-          ${field('overPct', '+', 'g', 'Переробка', 'Доплата до ставки', '%', [10, 15, 20, 25, 50, 100])}
-          ${field('overFrom', '≥', 'g', 'Переробка після', 'Годин на місяць', 'год')}
+          ${field('nightPct', '☾', 'v', T('Нічні години'), T('Доплата до ставки'), '%', [10, 15, 20, 25, 50])}
+          ${field('nightFrom', '→', 'v', T('Ніч з'), T('Початок нічних годин'), '')}
+          ${field('nightTo', '←', 'v', T('Ніч до'), T('Кінець нічних годин'), '')}
+          ${field('overPct', '+', 'g', T('Переробка'), T('Доплата до ставки'), '%', [10, 15, 20, 25, 50, 100])}
+          ${field('overFrom', '≥', 'g', T('Переробка після'), T('Годин на місяць'), T('год'))}
         </div>
       </div><div>
-        <div class="sec"><span class="eyebrow">Відрядна оплата</span></div>
+        <div class="sec"><span class="eyebrow">${T('Відрядна оплата')}</span></div>
         <div class="card" style="padding:4px 16px">
-          ${field('lineRate', '≡', 'a', 'Строчки', 'Оплата за 1 строчку', esc(s))}
-          ${field('tonRate', 'т', 'a', 'Тонаж', 'Оплата за 1 тонну', esc(s))}
+          ${field('lineRate', '≡', 'a', T('Строчки'), T('Оплата за 1 строчку'), esc(s))}
+          ${field('tonRate', T('т'), 'a', T('Тонаж'), T('Оплата за 1 тонну'), esc(s))}
         </div>
-        <div class="sec"><span class="eyebrow">Доплата за вихідний</span></div>
+        <div class="sec"><span class="eyebrow">${T('Доплата за вихідний')}</span></div>
         <div class="card">
-          <div class="note">Суми, які можна вибрати в записі, коли працюєш у вихідний.</div>
+          <div class="note">${T('Суми, які можна вибрати в записі, коли працюєш у вихідний.')}</div>
           <div class="tiers">${tiers}</div>
-          <div class="btns" style="margin-top:10px"><button class="btn dash" data-act="tier-add">${ic('plus')} Додати суму</button></div>
+          <div class="btns" style="margin-top:10px"><button class="btn dash" data-act="tier-add">${ic('plus')} ${T('Додати суму')}</button></div>
         </div>
-        <div class="sec"><span class="eyebrow">Дані</span></div>
+        <div class="sec"><span class="eyebrow">${T('Дані')}</span></div>
         <div class="card">
-          <div class="note" style="margin-bottom:12px">${me ? 'Усе зберігається у вашому профілі й на цьому пристрої. Копія у файл — на всяк випадок.' : 'Усе зберігається лише на цьому пристрої. Роби копію, щоб не втратити дані або перенести їх на інший пристрій.'}</div>
+          <div class="note" style="margin-bottom:12px">${me ? T('Усе зберігається у вашому профілі й на цьому пристрої. Копія у файл — на всяк випадок.') : T('Усе зберігається лише на цьому пристрої. Роби копію, щоб не втратити дані або перенести їх на інший пристрій.')}</div>
           <div class="btns">
             <button class="btn" data-act="export">${ic('down')} Excel (CSV)</button>
-            <button class="btn" data-act="backup">${ic('down')} Зберегти копію</button>
-            <button class="btn" data-act="import">${ic('up')} Відновити з копії</button>
-            <button class="btn danger" data-act="wipe">${ic('x')} Видалити все</button>
+            <button class="btn" data-act="backup">${ic('down')} ${T('Зберегти копію')}</button>
+            <button class="btn" data-act="import">${ic('up')} ${T('Відновити з копії')}</button>
+            <button class="btn danger" data-act="wipe">${ic('x')} ${T('Видалити все')}</button>
           </div>
         </div>
       </div></div>`;
@@ -381,7 +397,7 @@
   // ---------- Команда: проєкти, працівники, користувачі ----------
   const personName = (uid) => {
     const p = team.people.find((x) => x.id === uid) || {}, m = team.members.find((x) => x.id === uid) || {};
-    return p.name || m.name || p.email || m.email || 'Без імені';
+    return p.name || m.name || p.email || m.email || T('Без імені');
   };
   const personEmail = (uid) => { const p = team.people.find((x) => x.id === uid) || team.members.find((x) => x.id === uid); return (p && p.email) || ''; };
   // Тимчасово показати дані іншої людини тими самими картками (її валюта й ставки)
@@ -411,14 +427,14 @@
   }
 
   function teamState() {
-    if (team.err) return `<div class="card empty"><b>Не вдалося завантажити</b>${esc(team.err)}<div class="btns" style="margin-top:14px"><button class="btn" data-act="t-reload">Спробувати ще</button></div></div>`;
+    if (team.err) return `<div class="card empty"><b>${T('Не вдалося завантажити')}</b>${esc(team.err)}<div class="btns" style="margin-top:14px"><button class="btn" data-act="t-reload">${T('Спробувати ще')}</button></div></div>`;
     if (!team.loaded) return `<div class="card empty"><div class="spin" style="margin:0 auto"></div></div>`;
     return '';
   }
 
   function memberRow(m) {
     const d = team.users[m.id];
-    let right = '<span class="sub">ще без записів</span>';
+    let right = `<span class="sub">${T('ще без записів')}</span>`;
     if (d) {
       const s = asUser(d, () => C.monthSummary(db.entries, db.settings, ui.ym));
       right = `<b>${C.fmtHM(s.workMin)}</b><span class="money">${C.fmtMoney(s.pay.total, normalize(d).settings.currency)}</span>`;
@@ -427,8 +443,8 @@
       <span class="ava">${esc(personName(m.id).charAt(0).toUpperCase())}</span>
       <button class="mtx" data-act="w-open" data-uid="${esc(m.id)}"><b>${esc(personName(m.id))}</b><small>${esc(personEmail(m.id))}</small></button>
       <div class="mval">${right}</div>
-      <button class="tile-btn sm" data-act="w-open" data-uid="${esc(m.id)}" aria-label="Відкрити години">${ic('eye')}</button>
-      <button class="tile-btn sm danger" data-act="m-del" data-uid="${esc(m.id)}" aria-label="Прибрати з проєкту">${ic('x')}</button>
+      <button class="tile-btn sm" data-act="w-open" data-uid="${esc(m.id)}" aria-label="${T('Відкрити години')}">${ic('eye')}</button>
+      <button class="tile-btn sm danger" data-act="m-del" data-uid="${esc(m.id)}" aria-label="${T('Прибрати з проєкту')}">${ic('x')}</button>
     </div>`;
   }
 
@@ -441,53 +457,53 @@
       return `<div class="card proj">
         <div class="proj-head">
           <div class="logo sm">${ic('team')}</div>
-          <div class="proj-tx"><b>${esc(p.name)}</b><small>${role === 'admin' ? 'Керівник: ' + esc(p.ownerName || personName(p.ownerUid)) + ' · ' : ''}${ms.length} ${ms.length === 1 ? 'працівник' : 'працівників'} · ${C.fmtHM(tot)}</small></div>
-          <button class="tile-btn sm" data-act="p-rename" data-pid="${esc(p.id)}" aria-label="Перейменувати">${ic('edit')}</button>
-          <button class="tile-btn sm danger" data-act="p-del" data-pid="${esc(p.id)}" aria-label="Видалити проєкт">${ic('x')}</button>
+          <div class="proj-tx"><b>${esc(p.name)}</b><small>${role === 'admin' ? T('Керівник: ') + esc(p.ownerName || personName(p.ownerUid)) + ' · ' : ''}${ms.length} ${ms.length === 1 ? T('працівник') : T('працівників')} · ${C.fmtHM(tot)}</small></div>
+          <button class="tile-btn sm" data-act="p-rename" data-pid="${esc(p.id)}" aria-label="${T('Перейменувати')}">${ic('edit')}</button>
+          <button class="tile-btn sm danger" data-act="p-del" data-pid="${esc(p.id)}" aria-label="${T('Видалити проєкт')}">${ic('x')}</button>
         </div>
-        <div class="mlist">${ms.length ? ms.map(memberRow).join('') : '<div class="note" style="padding:6px 2px">Ще немає працівників. Додай за e-mail — людина має один раз увійти в NGL-Salary.</div>'}</div>
+        <div class="mlist">${ms.length ? ms.map(memberRow).join('') : `<div class="note" style="padding:6px 2px">${T('Ще немає працівників. Додай за e-mail — людина має один раз увійти в NGL-Salary.')}</div>`}</div>
         <form class="addrow" data-form="m-add" data-pid="${esc(p.id)}">
-          <input class="tx" type="email" name="email" inputmode="email" autocomplete="off" placeholder="e-mail працівника" aria-label="E-mail працівника для проєкту ${esc(p.name)}">
-          <button class="btn pri" type="submit">${ic('plus')} Додати</button>
+          <input class="tx" type="email" name="email" inputmode="email" autocomplete="off" placeholder="${T('e-mail працівника')}" aria-label="${T('E-mail працівника для проєкту {0}', esc(p.name))}">
+          <button class="btn pri" type="submit">${ic('plus')} ${T('Додати')}</button>
         </form>
       </div>`;
-    }).join('') : `<div class="card empty"><b>Ще немає проєктів</b>Створи перший проєкт і додай до нього працівників.</div>`);
+    }).join('') : `<div class="card empty"><b>${T('Ще немає проєктів')}</b>${T('Створи перший проєкт і додай до нього працівників.')}</div>`);
     return topBar() + `
-      <div class="eyebrow">${role === 'admin' ? 'Усі проєкти' : 'Мої проєкти'}</div>
-      <h1 class="hello">Проєкти</h1>
+      <div class="eyebrow">${role === 'admin' ? T('Усі проєкти') : T('Мої проєкти')}</div>
+      <h1 class="hello">${T('Проєкти')}</h1>
       ${monthBar()}
       <form class="addrow card" data-form="p-add" style="margin-top:14px">
-        <input class="tx" name="name" maxlength="60" placeholder="Назва нового проєкту" aria-label="Назва нового проєкту">
-        <button class="btn pri" type="submit">${ic('plus')} Створити</button>
+        <input class="tx" name="name" maxlength="60" placeholder="${T('Назва нового проєкту')}" aria-label="${T('Назва нового проєкту')}">
+        <button class="btn pri" type="submit">${ic('plus')} ${T('Створити')}</button>
       </form>
-      <div class="sec"><span class="eyebrow">${team.loaded ? team.projects.length + ' ' + (team.projects.length === 1 ? 'проєкт' : 'проєктів') : ''}</span><button class="link" data-act="t-reload">Оновити</button></div>
+      <div class="sec"><span class="eyebrow">${team.loaded ? team.projects.length + ' ' + (team.projects.length === 1 ? T('проєкт') : T('проєктів')) : ''}</span><button class="link" data-act="t-reload">${T('Оновити')}</button></div>
       <div class="projs">${body}</div>`;
   }
 
   function viewWorker() {
     const uidW = ui.worker, d = team.users[uidW];
-    const head = `<div class="top"><button class="tile-btn" data-act="view" data-v="team" aria-label="Назад до проєктів">${ic('back')}</button><div class="brand"><span>${esc(personName(uidW))}</span></div></div>`;
-    if (!d) return head + `<div class="card empty"><b>Ще немає записів</b>${esc(personName(uidW))} ще не вносив(ла) години.</div>`;
+    const head = `<div class="top"><button class="tile-btn" data-act="view" data-v="team" aria-label="${T('Назад до проєктів')}">${ic('back')}</button><div class="brand"><span>${esc(personName(uidW))}</span></div></div>`;
+    if (!d) return head + `<div class="card empty"><b>${T('Ще немає записів')}</b>${esc(personName(uidW))} ${T('ще не вносив(ла) години.')}</div>`;
     return asUser(d, () => {
       const sum = C.monthSummary(db.entries, db.settings, ui.ym);
       const list = sum.entries.slice().sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
       const mem = team.members.find((m) => m.id === uidW);
       return head + `
         <div class="eyebrow">${esc(personEmail(uidW))}${mem ? ' · ' + esc(mem.projectName) : ''}</div>
-        <h1 class="hello">Години працівника</h1>
+        <h1 class="hello">${T('Години працівника')}</h1>
         <div class="cols"><div>
           ${monthBar()}
           <div class="stats" style="margin-top:14px">
-            <div class="stat"><div class="eyebrow">Години</div><div class="v">${C.fmtHM(sum.workMin)}</div></div>
-            <div class="stat"><div class="eyebrow">Днів</div><div class="v">${sum.workedDays}</div></div>
-            <div class="stat"><div class="eyebrow">Нічні</div><div class="v">${C.fmtHM(sum.nightMin)}</div></div>
+            <div class="stat"><div class="eyebrow">${T('Години')}</div><div class="v">${C.fmtHM(sum.workMin)}</div></div>
+            <div class="stat"><div class="eyebrow">${T('Днів')}</div><div class="v">${sum.workedDays}</div></div>
+            <div class="stat"><div class="eyebrow">${T('Нічні')}</div><div class="v">${C.fmtHM(sum.nightMin)}</div></div>
           </div>
-          <div class="sec"><span class="eyebrow">Заробіток</span><span class="eyebrow">${esc(sym())}</span></div>
+          <div class="sec"><span class="eyebrow">${T('Заробіток')}</span><span class="eyebrow">${esc(sym())}</span></div>
           ${earningsCard(sum)}
-          <div class="btns" style="margin-top:12px"><button class="btn" data-act="w-export">${ic('down')} Excel за місяць</button></div>
+          <div class="btns" style="margin-top:12px"><button class="btn" data-act="w-export">${ic('down')} ${T('Excel за місяць')}</button></div>
         </div><div>
-          <div class="sec"><span class="eyebrow">Записи</span><span class="eyebrow">${list.length}</span></div>
-          <div class="feed">${list.length ? list.map(feedItem).join('') : '<div class="card empty"><b>За цей місяць записів немає</b></div>'}</div>
+          <div class="sec"><span class="eyebrow">${T('Записи')}</span><span class="eyebrow">${list.length}</span></div>
+          <div class="feed">${list.length ? list.map(feedItem).join('') : `<div class="card empty"><b>${T('За цей місяць записів немає')}</b></div>`}</div>
         </div></div>`;
     });
   }
@@ -500,18 +516,18 @@
       const m = team.members.find((x) => x.id === p.id);
       return `<div class="urow">
         <span class="ava">${esc((p.name || p.email || '?').charAt(0).toUpperCase())}</span>
-        <div class="mtx"><b>${esc(p.name || 'Без імені')}${p.id === me.uid ? ' (ти)' : ''}</b><small>${esc(p.email)}${m ? ' · ' + esc(m.projectName) : ''}</small></div>
-        <select class="tx sel" data-role-uid="${esc(p.id)}" aria-label="Роль: ${esc(p.name || p.email)}" ${p.id === me.uid ? 'disabled' : ''}>
+        <div class="mtx"><b>${esc(p.name || T('Без імені'))}${p.id === me.uid ? T(' (ти)') : ''}</b><small>${esc(p.email)}${m ? ' · ' + esc(m.projectName) : ''}</small></div>
+        <select class="tx sel" data-role-uid="${esc(p.id)}" aria-label="${T('Роль')}: ${esc(p.name || p.email)}" ${p.id === me.uid ? 'disabled' : ''}>
           ${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${r === k ? 'selected' : ''}>${v}</option>`).join('')}
         </select>
       </div>`;
     }).join('');
     return topBar() + `
-      <div class="eyebrow">Адміністрування</div>
-      <h1 class="hello">Користувачі</h1>
-      <div class="note" style="margin:-4px 0 14px">Тут зʼявляється кожен, хто хоч раз увійшов у NGL-Salary. Вибери роль: <b>Працівник</b> веде свої години, <b>Керівник</b> створює проєкти й додає працівників, <b>Адмін</b> бачить усе й призначає ролі.</div>
-      <div class="sec"><span class="eyebrow">${team.loaded ? people.length + ' осіб' : ''}</span><button class="link" data-act="t-reload">Оновити</button></div>
-      ${st || `<div class="card ulist">${rows || '<div class="note">Поки нікого немає.</div>'}</div>`}`;
+      <div class="eyebrow">${T('Адміністрування')}</div>
+      <h1 class="hello">${T('Користувачі')}</h1>
+      <div class="note" style="margin:-4px 0 14px">${T('Тут зʼявляється кожен, хто хоч раз увійшов у NGL-Salary. Вибери роль:')} <b>${T('Працівник')}</b> ${T('веде свої години,')} <b>${T('Керівник')}</b> ${T('створює проєкти й додає працівників,')} <b>${T('Адмін')}</b> ${T('бачить усе й призначає ролі.')}</div>
+      <div class="sec"><span class="eyebrow">${team.loaded ? people.length + T(' осіб') : ''}</span><button class="link" data-act="t-reload">${T('Оновити')}</button></div>
+      ${st || `<div class="card ulist">${rows || `<div class="note">${T('Поки нікого немає.')}</div>`}</div>`}`;
   }
 
   // ---------- Форма запису ----------
@@ -528,32 +544,32 @@
     const brkPresets = [0, 15, 30, 45, 60];
     box.innerHTML = `<div class="sheet-bg" data-act="close-bg"><form class="sheet" id="entryForm" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
       <div style="display:flex;align-items:center;gap:12px">
-        <h3 id="sheetTitle" style="flex:1">${isNew ? 'Новий запис' : 'Змінити запис'}</h3>
-        <button type="button" class="tile-btn" data-act="close" aria-label="Закрити">${ic('x')}</button>
+        <h3 id="sheetTitle" style="flex:1">${isNew ? T('Новий запис') : T('Змінити запис')}</h3>
+        <button type="button" class="tile-btn" data-act="close" aria-label="${T('Закрити')}">${ic('x')}</button>
       </div>
-      <label class="lbl" for="f-date">Дата</label>
+      <label class="lbl" for="f-date">${T('Дата')}</label>
       <div class="inp"><input id="f-date" name="date" type="date" value="${esc(e.date)}" required></div>
       <div class="grid2">
-        <div><label class="lbl" for="f-start">Початок</label><div class="inp"><input id="f-start" name="start" type="time" value="${esc(e.start)}" required></div></div>
-        <div><label class="lbl" for="f-end">Кінець</label><div class="inp"><input id="f-end" name="end" type="time" value="${esc(e.end)}" required></div></div>
+        <div><label class="lbl" for="f-start">${T('Початок')}</label><div class="inp"><input id="f-start" name="start" type="time" value="${esc(e.start)}" required></div></div>
+        <div><label class="lbl" for="f-end">${T('Кінець')}</label><div class="inp"><input id="f-end" name="end" type="time" value="${esc(e.end)}" required></div></div>
       </div>
-      <label class="lbl" for="f-brk">Перерва, хв</label>
-      <div class="chips" style="margin-bottom:8px">${brkPresets.map((b) => `<button type="button" class="chip ${C.num(e.brk) === b ? 'on' : ''}" data-act="brk" data-v="${b}">${b ? (b === 60 ? '1 год' : b + ' хв') : 'Без'}</button>`).join('')}</div>
-      <div class="inp"><input id="f-brk" name="brk" inputmode="numeric" value="${C.num(e.brk)}"><em>хв</em></div>
-      <span class="lbl">Тип роботи</span>
+      <label class="lbl" for="f-brk">${T('Перерва, хв')}</label>
+      <div class="chips" style="margin-bottom:8px">${brkPresets.map((b) => `<button type="button" class="chip ${C.num(e.brk) === b ? 'on' : ''}" data-act="brk" data-v="${b}">${b ? (b === 60 ? T('1 год') : b + T(' хв')) : T('Без')}</button>`).join('')}</div>
+      <div class="inp"><input id="f-brk" name="brk" inputmode="numeric" value="${C.num(e.brk)}"><em>${T('хв')}</em></div>
+      <span class="lbl">${T('Тип роботи')}</span>
       <div class="chips">${TYPES.map((t) => `<button type="button" class="chip ${e.type === t.id ? 'on' : ''}" data-act="type" data-v="${t.id}">${t.name}</button>`).join('')}</div>
       <div class="grid2">
-        <div><label class="lbl" for="f-lines">Строчки</label><div class="inp"><input id="f-lines" name="lines" inputmode="numeric" value="${C.num(e.lines) || ''}" placeholder="0"></div></div>
-        <div><label class="lbl" for="f-tons">Тонаж</label><div class="inp"><input id="f-tons" name="tons" inputmode="decimal" value="${C.num(e.tons) ? numStr(e.tons) : ''}" placeholder="0"><em>т</em></div></div>
+        <div><label class="lbl" for="f-lines">${T('Строчки')}</label><div class="inp"><input id="f-lines" name="lines" inputmode="numeric" value="${C.num(e.lines) || ''}" placeholder="0"></div></div>
+        <div><label class="lbl" for="f-tons">${T('Тонаж')}</label><div class="inp"><input id="f-tons" name="tons" inputmode="decimal" value="${C.num(e.tons) ? numStr(e.tons) : ''}" placeholder="0"><em>${T('т')}</em></div></div>
       </div>
-      <span class="lbl">Доплата за вихідний${C.isWeekend(e.date) ? ' · сьогодні вихідний' : ''}</span>
-      <div class="chips">${[0, ...tiers].map((t) => `<button type="button" class="chip ${C.num(e.bonus) === C.num(t) ? 'on' : ''}" data-act="bonus" data-v="${t}">${C.num(t) ? numStr(t) + ' ' + esc(sym()) : 'Немає'}</button>`).join('')}</div>
-      <label class="lbl" for="f-note">Коментар</label>
-      <textarea class="ta" id="f-note" name="note" placeholder="Маршрут, завдання…">${esc(e.note || '')}</textarea>
-      <div class="sum"><span class="eyebrow" id="sumHint">Разом</span><b id="sumVal"></b></div>
+      <span class="lbl">${T('Доплата за вихідний')}${C.isWeekend(e.date) ? T(' · сьогодні вихідний') : ''}</span>
+      <div class="chips">${[0, ...tiers].map((t) => `<button type="button" class="chip ${C.num(e.bonus) === C.num(t) ? 'on' : ''}" data-act="bonus" data-v="${t}">${C.num(t) ? numStr(t) + ' ' + esc(sym()) : T('Немає')}</button>`).join('')}</div>
+      <label class="lbl" for="f-note">${T('Коментар')}</label>
+      <textarea class="ta" id="f-note" name="note" placeholder="${T('Маршрут, завдання…')}">${esc(e.note || '')}</textarea>
+      <div class="sum"><span class="eyebrow" id="sumHint">${T('Разом')}</span><b id="sumVal"></b></div>
       <div class="btns">
-        ${isNew ? '' : '<button type="button" class="btn danger" data-act="del">Видалити</button>'}
-        <button type="submit" class="btn pri">Зберегти</button>
+        ${isNew ? '' : `<button type="button" class="btn danger" data-act="del">${T('Видалити')}</button>`}
+        <button type="submit" class="btn pri">${T('Зберегти')}</button>
       </div>
     </form></div>`;
     updateSheetSum();
@@ -572,13 +588,13 @@
     const w = C.workMinutes(e), n = C.nightMinutes(e, db.settings);
     const st = db.settings, rate = C.num(st.rate);
     const pay = (w / 60) * rate + (n / 60) * rate * C.num(st.nightPct) / 100 + e.lines * C.num(st.lineRate) + e.tons * C.num(st.tonRate) + C.num(e.bonus);
-    document.getElementById('sumVal').textContent = C.fmtHM(w) + ' год · ' + money(pay);
-    document.getElementById('sumHint').textContent = n ? 'Разом · нічних ' + C.fmtHM(n) : 'Разом';
+    document.getElementById('sumVal').textContent = C.fmtHM(w) + T(' год · ') + money(pay);
+    document.getElementById('sumHint').textContent = n ? T('Разом · нічних ') + C.fmtHM(n) : T('Разом');
   }
   function saveSheet() {
     const e = readSheet();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return toast('Вкажи дату', true);
-    if (!Number.isFinite(C.toMin(e.start)) || !Number.isFinite(C.toMin(e.end))) return toast('Вкажи час початку й кінця', true);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return toast(T('Вкажи дату'), true);
+    if (!Number.isFinite(C.toMin(e.start)) || !Number.isFinite(C.toMin(e.end))) return toast(T('Вкажи час початку й кінця'), true);
     const i = db.entries.findIndex((x) => x.id === e.id);
     if (i >= 0) db.entries[i] = e; else db.entries.push(e);
     save();
@@ -586,7 +602,7 @@
     ui.ym = ymOf(e.date);
     ui.sel = e.date;
     render();
-    toast('Збережено');
+    toast(T('Збережено'));
   }
   function newEntry(date) {
     const d = date || today();
@@ -606,13 +622,13 @@
   function exportCsv(who) {
     const sum = C.monthSummary(db.entries, db.settings, ui.ym);
     const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const head = ['Дата', 'Початок', 'Кінець', 'Перерва, хв', 'Години', 'Нічні', 'Тип', 'Строчки', 'Тонаж', 'Доплата за вихідний', 'Коментар'];
+    const head = [T('Дата'), T('Початок'), T('Кінець'), T('Перерва, хв'), T('Години'), T('Нічні'), T('Тип'), T('Строчки'), T('Тонаж'), T('Доплата за вихідний'), T('Коментар')];
     const rows = sum.entries.slice().sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).map((e) => [
       e.date, e.start, e.end, C.num(e.brk), C.fmtHM(C.workMinutes(e)), C.fmtHM(C.nightMinutes(e, db.settings)), typeName(e.type), C.num(e.lines), numStr(C.num(e.tons)), numStr(C.num(e.bonus)), e.note || ''
     ]);
     const p = sum.pay;
-    rows.push([], ['Разом годин', C.fmtHM(sum.workMin)], ['Заробіток', numStr(p.total) + ' ' + sym()],
-      ['Години', numStr(p.base)], ['Нічні', numStr(p.night)], ['Переробка', numStr(p.over)], ['Строчки', numStr(p.lines)], ['Тонаж', numStr(p.tons)], ['Вихідні', numStr(p.weekend)]);
+    rows.push([], [T('Разом годин'), C.fmtHM(sum.workMin)], [T('Заробіток'), numStr(p.total) + ' ' + sym()],
+      [T('Години'), numStr(p.base)], [T('Нічні'), numStr(p.night)], [T('Переробка'), numStr(p.over)], [T('Строчки'), numStr(p.lines)], [T('Тонаж'), numStr(p.tons)], [T('Вихідні'), numStr(p.weekend)]);
     const csv = '﻿' + [head, ...rows].map((r) => r.map(q).join(';')).join('\r\n');
     download(`NGL-Salary-${who ? who.replace(/[\\/:*?"<>|]+/g, '_') + '-' : ''}${ui.ym}.csv`, csv, 'text/csv;charset=utf-8');
   }
@@ -660,7 +676,7 @@
       case 'type': ui.sheet = { ...readSheet(), type: el.dataset.v }; renderSheet(); break;
       case 'bonus': ui.sheet = { ...readSheet(), bonus: C.num(el.dataset.v) }; renderSheet(); break;
       case 'del':
-        if (confirm('Видалити цей запис?')) { db.entries = db.entries.filter((x) => x.id !== ui.sheet.id); save(); ui.sheet = null; render(); toast('Видалено'); }
+        if (confirm(T('Видалити цей запис?'))) { db.entries = db.entries.filter((x) => x.id !== ui.sheet.id); save(); ui.sheet = null; render(); toast(T('Видалено')); }
         break;
       case 'start': startShift(); break;
       case 'stop': stopShift(); break;
@@ -670,37 +686,37 @@
       case 'tier-del': db.settings.weekendTiers = db.settings.weekendTiers.filter((_, i) => i !== +el.dataset.i); save(); render(); break;
       case 'export': exportCsv(); break;
       case 'w-export': { const d = team.users[ui.worker]; if (d) asUser(d, () => exportCsv(personName(ui.worker))); break; }
-      case 'g-login': authRun(() => cloud.google()); break;
+      case 'g-login': authRun(async () => { auth.remember = !!(document.getElementById('a-remember') || { checked: true }).checked; await cloud.remember(auth.remember); await cloud.google(); }); break;
       case 't-reload': team.loaded = false; render(); loadTeam(true); break;
       case 'w-open': ui.worker = el.dataset.uid; ui.view = 'worker'; render(); window.scrollTo(0, 0); break;
       case 'm-del':
-        if (confirm(`Прибрати ${personName(el.dataset.uid)} з проєкту? Записи людини залишаться в її профілі.`)) {
-          cloud.removeMember(el.dataset.uid).then(() => { toast('Прибрано з проєкту'); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
+        if (confirm(T('Прибрати {0} з проєкту? Записи людини залишаться в її профілі.', personName(el.dataset.uid)))) {
+          cloud.removeMember(el.dataset.uid).then(() => { toast(T('Прибрано з проєкту')); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
         }
         break;
       case 'p-rename': {
         const p = team.projects.find((x) => x.id === el.dataset.pid);
-        const name = p && prompt('Нова назва проєкту', p.name);
+        const name = p && prompt(T('Нова назва проєкту'), p.name);
         if (name && name.trim()) cloud.renameProject(p.id, name).then(() => loadTeam(true)).catch((e) => toast(cloud.errorText(e), true));
         break;
       }
       case 'p-del': {
         const p = team.projects.find((x) => x.id === el.dataset.pid);
         const ms = team.members.filter((m) => m.projectId === el.dataset.pid);
-        if (p && confirm(`Видалити проєкт «${p.name}»?${ms.length ? ' Працівників (' + ms.length + ') буде прибрано з нього, їхні години залишаться.' : ''}`)) {
-          Promise.all(ms.map((m) => cloud.removeMember(m.id))).then(() => cloud.deleteProject(p.id)).then(() => { toast('Проєкт видалено'); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
+        if (p && confirm(T('Видалити проєкт «{0}»?', p.name) + (ms.length ? ' ' + T('Працівників ({0}) буде прибрано з нього, їхні години залишаться.', ms.length) : ''))) {
+          Promise.all(ms.map((m) => cloud.removeMember(m.id))).then(() => cloud.deleteProject(p.id)).then(() => { toast(T('Проєкт видалено')); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
         }
         break;
       }
       case 'a-mode': auth.mode = el.dataset.v; auth.err = ''; auth.info = ''; keepAuthFields(render); break;
       case 'a-reset': {
         const email = (document.getElementById('a-email') || {}).value || '';
-        if (!email.trim()) { auth.err = 'Введи e-mail, і ми надішлемо посилання для нового пароля.'; keepAuthFields(render); break; }
-        authRun(async () => { await cloud.reset(email); auth.info = 'Лист для зміни пароля надіслано на ' + email.trim() + '.'; });
+        if (!email.trim()) { auth.err = T('Введи e-mail, і ми надішлемо посилання для нового пароля.'); keepAuthFields(render); break; }
+        authRun(async () => { await cloud.reset(email); auth.info = T('Лист для зміни пароля надіслано на ') + email.trim() + '.'; });
         break;
       }
       case 'logout':
-        if (confirm('Вийти з профілю на цьому пристрої?')) {
+        if (confirm(T('Вийти з профілю на цьому пристрої?'))) {
           try { localStorage.removeItem(keyFor()); } catch (e) { /* */ }
           cloud.logout().finally(() => location.reload());
         }
@@ -708,7 +724,7 @@
       case 'backup': download(`NGL-Salary-копія-${today()}.json`, JSON.stringify({ app: 'NGL-Salary', v: 1, ...db }, null, 2), 'application/json'); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'wipe':
-        if (confirm(me ? 'Видалити всі записи й налаштування з профілю (на всіх пристроях)? Це не можна скасувати.' : 'Видалити всі записи й налаштування з цього пристрою? Це не можна скасувати.')) { db = normalize(null); save(); render(); toast('Усе видалено'); }
+        if (confirm(me ? T('Видалити всі записи й налаштування з профілю (на всіх пристроях)? Це не можна скасувати.') : T('Видалити всі записи й налаштування з цього пристрою? Це не можна скасувати.'))) { db = normalize(null); save(); render(); toast(T('Усе видалено')); }
         break;
     }
   });
@@ -718,8 +734,8 @@
     if (f.dataset.form === 'p-add') {
       ev.preventDefault();
       const name = f.elements.name.value.trim();
-      if (!name) return toast('Впиши назву проєкту', true);
-      cloud.createProject(name, me).then(() => { toast('Проєкт створено'); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
+      if (!name) return toast(T('Впиши назву проєкту'), true);
+      cloud.createProject(name, me).then(() => { toast(T('Проєкт створено')); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
       f.reset();
       return;
     }
@@ -727,16 +743,16 @@
       ev.preventDefault();
       const email = f.elements.email.value.trim();
       const p = team.projects.find((x) => x.id === f.dataset.pid);
-      if (!email || !p) return toast('Впиши e-mail працівника', true);
+      if (!email || !p) return toast(T('Впиши e-mail працівника'), true);
       (async () => {
         const person = await cloud.findPerson(email);
-        if (!person) return toast('Такої людини ще немає. Нехай один раз увійде в NGL-Salary з цим e-mail.', true);
+        if (!person) return toast(T('Такої людини ще немає. Нехай один раз увійде в NGL-Salary з цим e-mail.'), true);
         const cur = team.members.find((m) => m.id === person.id);
-        if (cur && cur.projectId === p.id) return toast('Ця людина вже в проєкті', true);
-        if (cur && !confirm(`${person.name || person.email} зараз у проєкті «${cur.projectName}». Перевести в «${p.name}»?`)) return;
+        if (cur && cur.projectId === p.id) return toast(T('Ця людина вже в проєкті'), true);
+        if (cur && !confirm(T('{0} зараз у проєкті «{1}». Перевести в «{2}»?', person.name || person.email, cur.projectName, p.name))) return;
         await cloud.addMember(person.id, p, person);
-        toast('Працівника додано'); f.reset(); loadTeam(true);
-      })().catch((e) => toast(e && e.code === 'permission-denied' ? 'Ця людина вже в проєкті іншого керівника. Перевести може адмін.' : cloud.errorText(e), true));
+        toast(T('Працівника додано')); f.reset(); loadTeam(true);
+      })().catch((e) => toast(e && e.code === 'permission-denied' ? T('Ця людина вже в проєкті іншого керівника. Перевести може адмін.') : cloud.errorText(e), true));
       return;
     }
     if (f.id !== 'authForm') return;
@@ -744,6 +760,8 @@
     const v = (id) => (document.getElementById(id) || {}).value || '';
     const name = v('a-name'), email = v('a-email'), pass = v('a-pass');
     authRun(async () => {
+      auth.remember = !!(document.getElementById('a-remember') || {}).checked;
+      await cloud.remember(auth.remember);
       if (auth.mode !== 'register') return cloud.login(email, pass);
       await cloud.register(name, email, pass);
       // імʼя зʼявляється в акаунті вже після входу — оновлюємо профіль і картку для пошуку
@@ -753,6 +771,12 @@
 
   document.addEventListener('change', (ev) => {
     const t = ev.target;
+    if (t.dataset.langSelect !== undefined) {
+      const em = document.getElementById('a-email');
+      if (em && em.value) sessionStorage.setItem('ngl-salary:email', em.value);
+      I18N.set(t.value);
+      return;
+    }
     if (t.dataset.roleUid) {
       const id = t.dataset.roleUid, r = t.value;
       cloud.setRole(id, r).then(() => { team.roles[id] = r; toast(`${personName(id)}: ${ROLES[r]}`); }).catch((e) => { toast(cloud.errorText(e), true); render(); });
@@ -761,7 +785,7 @@
     if (t.dataset.prof === 'name' && me) {
       me.name = t.value.trim();
       cloud.savePerson(me);
-      cloud.rename(me.name).then(() => toast('Імʼя збережено')).catch((e) => toast(cloud.errorText(e), true));
+      cloud.rename(me.name).then(() => toast(T('Імʼя збережено'))).catch((e) => toast(cloud.errorText(e), true));
       renderNav();
       return;
     }
@@ -781,13 +805,13 @@
     if (!file) return;
     try {
       const d = JSON.parse(await file.text());
-      if (!d || !Array.isArray(d.entries)) throw new Error('це не копія NGL-Salary');
+      if (!d || !Array.isArray(d.entries)) throw new Error(T('це не копія NGL-Salary'));
       const entries = d.entries.filter((e) => e && typeof e.date === 'string' && typeof e.start === 'string' && typeof e.end === 'string')
         .map((e) => ({ ...newEntry(e.date), ...e, id: String(e.id || uid()) }));
-      if (!confirm(`Замінити поточні дані копією? Записів у копії: ${entries.length}.`)) return;
+      if (!confirm(T('Замінити поточні дані копією? Записів у копії: {0}.', entries.length))) return;
       db = normalize({ settings: d.settings, entries });
-      save(); render(); toast('Дані відновлено');
-    } catch (e) { toast('Не вдалося відкрити файл: ' + e.message, true); }
+      save(); render(); toast(T('Дані відновлено'));
+    } catch (e) { toast(T('Не вдалося відкрити файл: ') + e.message, true); }
   });
 
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { document.body.classList.remove('drawer'); if (ui.sheet) { ui.sheet = null; renderSheet(); } } });
@@ -796,7 +820,7 @@
   function render() {
     document.body.classList.toggle('signed-out', authState === 'out' || authState === 'wait');
     const main = document.getElementById('main');
-    if (authState === 'wait') { document.getElementById('side').innerHTML = ''; main.innerHTML = '<div class="auth-wrap"><div class="spin" aria-label="Завантаження"></div></div>'; return; }
+    if (authState === 'wait') { document.getElementById('side').innerHTML = ''; main.innerHTML = `<div class="auth-wrap"><div class="spin" aria-label="${T('Завантаження')}"></div></div>`; return; }
     if (authState === 'out') { document.getElementById('side').innerHTML = ''; ui.sheet = null; renderSheet(); main.innerHTML = viewAuth(); return; }
     renderNav();
     if ((ui.view === 'team' || ui.view === 'worker') && !isStaff()) ui.view = 'home';
@@ -820,13 +844,15 @@
         cloud.watchMembership(me.uid, (m) => { membership = m; if (ui.view === 'settings') render(); });
         db = load(keyFor());
         ui.view = 'home';
-        cloud.watch(me.uid, (remote) => {
+        cloud.watch(me.uid, (remote, fromServer) => {
+          // Порожня відповідь із кешу ще нічого не означає — чекаємо сервер, щоб не затерти дані в хмарі.
+          if (!remote && !fromServer) return;
           if (!remote) {
             // Новий профіль: якщо на пристрої вже були записи без профілю — переносимо їх.
             const old = load(KEY);
             if (!db.entries.length && old.entries.length && !localStorage.getItem(KEY + ':moved')) {
               db = old; localStorage.setItem(KEY + ':moved', me.uid);
-              toast('Записи з цього пристрою перенесено у профіль');
+              toast(T('Записи з цього пристрою перенесено у профіль'));
             }
             save(); render();
             return;

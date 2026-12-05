@@ -4,7 +4,8 @@
 import { initializeApp } from 'firebase/app';
 import {
   getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider,
-  signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut
+  signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut,
+  setPersistence, browserLocalPersistence, browserSessionPersistence
 } from 'firebase/auth';
 import { connectAuthEmulator } from 'firebase/auth';
 import {
@@ -29,14 +30,15 @@ const ERR = {
   'auth/operation-not-allowed': 'Цей спосіб входу не увімкнений у Firebase → Authentication.',
   'permission-denied': 'Немає доступу. Перевір свою роль або правила Firestore.'
 };
-const msg = (e) => ERR[e && e.code] || (e && e.message) || 'Щось пішло не так.';
+const tr = (x) => (window.NGLi18n ? window.NGLi18n.t(x) : x);
+const msg = (e) => tr(ERR[e && e.code] || '') || (e && e.message) || tr('Щось пішло не так.');
 
 if (!cfg || !cfg.apiKey) {
   window.NGLCloud = { enabled: false };
 } else {
   const app = initializeApp(cfg);
   const auth = getAuth(app);
-  auth.languageCode = 'uk';
+  auth.languageCode = (window.NGLi18n && window.NGLi18n.lang) || 'uk';
   const fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
   if (cfg.emulator) { // лише для перевірки на компʼютері розробника
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
@@ -57,6 +59,8 @@ if (!cfg || !cfg.apiKey) {
       getRedirectResult(auth).catch((e) => cb(null, msg(e)));
       onAuthStateChanged(auth, (u) => cb(u ? { uid: u.uid, name: u.displayName || '', email: u.email || '', photo: u.photoURL || '' } : null));
     },
+    // «Запамʼятати мене»: так — вхід лишається після закриття браузера; ні — лише до закриття
+    remember: (on) => setPersistence(auth, on ? browserLocalPersistence : browserSessionPersistence),
     async google() {
       const p = new GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
@@ -77,7 +81,7 @@ if (!cfg || !cfg.apiKey) {
     // Слухати документ користувача; cb(data|null, fromServer)
     watch(uid, cb) {
       if (unsub) unsub();
-      unsub = onSnapshot(doc(fs, 'users', uid), { includeMetadataChanges: false }, (s) => cb(s.exists() ? s.data() : null, !s.metadata.fromCache), () => {});
+      unsub = onSnapshot(doc(fs, 'users', uid), { includeMetadataChanges: true }, (s) => cb(s.exists() ? s.data() : null, !s.metadata.fromCache), () => {});
     },
     // Записати весь стан (з невеликою затримкою, щоб не писати на кожну літеру)
     push(uid, data, now) {
