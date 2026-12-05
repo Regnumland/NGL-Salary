@@ -1,22 +1,40 @@
-// NGL-Salary — інтерфейс. Усі дані лежать лише на цьому пристрої (localStorage), інтернет не потрібен.
+// NGL-Salary — інтерфейс. Дані лежать на пристрої (localStorage) і, якщо підключено Firebase,
+// синхронізуються з профілем користувача в хмарі. Без інтернету все працює з локальною копією.
 (() => {
   'use strict';
   const C = window.NGLCalc;
   const KEY = 'ngl-salary:v1';
 
   // ---------- Сховище ----------
-  function load() {
-    try {
-      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (d && typeof d === 'object') {
-        return { settings: { ...C.DEFAULT_SETTINGS, ...(d.settings || {}) }, entries: Array.isArray(d.entries) ? d.entries : [], running: d.running || null };
-      }
-    } catch (e) { /* пошкоджені дані — починаємо з чистого */ }
-    return { settings: { ...C.DEFAULT_SETTINGS }, entries: [], running: null };
+  const cloud = window.NGLCloud || { enabled: false };
+  let me = null;            // профіль, що увійшов: { uid, name, email, photo }
+  let authState = cloud.enabled ? 'wait' : 'local'; // wait | out | in | local
+  const keyFor = () => (me ? KEY + ':' + me.uid : KEY);
+  let role = 'worker';      // admin | manager | worker
+  let membership = null;    // { projectName, managerName } — якщо працівник у проєкті
+  const ROLES = { admin: 'Адмін', manager: 'Керівник', worker: 'Працівник' };
+  const isStaff = () => role === 'admin' || role === 'manager';
+  // Дані команди (для керівника й адміна)
+  const team = { seq: 0, loading: false, loaded: false, err: '', projects: [], members: [], people: [], roles: {}, users: {}, open: null };
+  let readOnly = false;     // показуємо чужі години — без редагування
+
+  function normalize(d) {
+    if (d && typeof d === 'object') {
+      return { settings: { ...C.DEFAULT_SETTINGS, ...(d.settings || {}) }, entries: Array.isArray(d.entries) ? d.entries : [], running: d.running || null, updatedAt: +d.updatedAt || 0 };
+    }
+    return { settings: { ...C.DEFAULT_SETTINGS }, entries: [], running: null, updatedAt: 0 };
   }
-  let db = load();
+  function load(key) {
+    try { return normalize(JSON.parse(localStorage.getItem(key) || 'null')); } catch (e) { return normalize(null); }
+  }
+  let db = load(keyFor());
+  const store = () => {
+    try { localStorage.setItem(keyFor(), JSON.stringify(db)); } catch (e) { toast('Не вдалося зберегти: ' + e.message, true); }
+  };
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Не вдалося зберегти: ' + e.message, true); }
+    db.updatedAt = Date.now();
+    store();
+    if (me && cloud.enabled) cloud.push(me.uid, db);
   };
 
   // ---------- Дати ----------
@@ -61,7 +79,12 @@
     down: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
     up: '<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
-    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    team: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+    back: '<path d="M15 18l-6-6 6-6"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
   };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
@@ -75,16 +98,65 @@
   }
 
   // ---------- Навігація ----------
-  const NAV = [{ id: 'home', name: 'Години', icon: 'clock' }, { id: 'calendar', name: 'Календар', icon: 'cal' }, { id: 'settings', name: 'Налаштування', icon: 'gear' }];
+  const NAV_ALL = [
+    { id: 'home', name: 'Години', icon: 'clock' },
+    { id: 'calendar', name: 'Календар', icon: 'cal' },
+    { id: 'team', name: 'Проєкти', icon: 'team', staff: true },
+    { id: 'users', name: 'Користувачі', icon: 'users', admin: true },
+    { id: 'settings', name: 'Налаштування', icon: 'gear' }
+  ];
+  const navItems = () => NAV_ALL.filter((n) => (!n.staff || isStaff()) && (!n.admin || role === 'admin'));
 
   function renderNav() {
     document.getElementById('side').innerHTML = `
       <div class="brand"><div class="logo">${ic('logo')}</div><span><span style="color:#22c55e">N</span><span style="color:#86efac">G</span><span style="color:#22c55e">L</span><b style="color:#93c5fd">-Salary</b></span></div>
-      <nav>${NAV.map((n) => `<button class="nav ${ui.view === n.id ? 'on' : ''}" data-act="view" data-v="${n.id}"><span>${ic(n.icon)}</span>${n.name}</button>`).join('')}</nav>
+      <nav>${navItems().map((n) => `<button class="nav ${ui.view === n.id || (ui.view === 'worker' && n.id === 'team') ? 'on' : ''}" data-act="view" data-v="${n.id}"><span>${ic(n.icon)}</span>${n.name}</button>`).join('')}</nav>
       <button class="btn pri add" data-act="add">${ic('plus')} Додати години</button>
       <button class="btn" data-act="export">${ic('down')} Excel за місяць</button>
-      <div class="foot">Дані зберігаються лише на цьому пристрої.</div>`;
+      ${me ? `<button class="who" data-act="view" data-v="settings" aria-label="Профіль">${avatar()}<span><b>${esc(me.name || 'Без імені')}</b><small>${ROLES[role]} · ${esc(me.email)}</small></span></button>` : ''}
+      <div class="foot">${me ? 'Дані синхронізуються з вашим профілем. Без інтернету теж працює.' : 'Дані зберігаються лише на цьому пристрої.'}</div>`;
     if (!document.getElementById('scrim')) { const sc = document.createElement('div'); sc.id = 'scrim'; sc.className = 'scrim'; sc.dataset.act = 'drawer-close'; document.body.appendChild(sc); }
+  }
+
+  function avatar(big) {
+    const letter = esc(((me && (me.name || me.email)) || '?').trim().charAt(0).toUpperCase());
+    return me && me.photo ? `<img class="ava${big ? ' big' : ''}" src="${esc(me.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="ava${big ? ' big' : ''}">${letter}</span>`;
+  }
+
+  // ---------- Вхід ----------
+  const auth = { mode: 'login', busy: false, err: '', info: '' };
+  function viewAuth() {
+    const reg = auth.mode === 'register';
+    return `<div class="auth-wrap"><div class="card auth">
+      <div class="auth-logo"><div class="logo">${ic('logo')}</div><span><span style="color:#22c55e">N</span><span style="color:#86efac">G</span><span style="color:#22c55e">L</span><b style="color:#93c5fd">-Salary</b></span></div>
+      <h1 class="hello" style="margin:18px 0 4px">${reg ? 'Новий профіль' : 'Вхід у профіль'}</h1>
+      <p class="note" style="margin:0 0 18px">Свої години, ставки й заробіток — на телефоні та ПК.</p>
+      <button class="btn google" data-act="g-login" ${auth.busy ? 'disabled' : ''}><svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Увійти через Google</button>
+      <div class="or"><span>або e-mail</span></div>
+      <form id="authForm" class="auth-form" novalidate>
+        ${reg ? `<label class="lbl">Імʼя<input class="tx" id="a-name" autocomplete="name" placeholder="Як тебе звати"></label>` : ''}
+        <label class="lbl">E-mail<input class="tx" id="a-email" type="email" autocomplete="email" inputmode="email" placeholder="name@example.com" required></label>
+        <label class="lbl">Пароль<input class="tx" id="a-pass" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" placeholder="${reg ? 'Щонайменше 6 символів' : 'Пароль'}" required></label>
+        ${auth.err ? `<div class="auth-err" role="alert">${esc(auth.err)}</div>` : ''}
+        ${auth.info ? `<div class="auth-info" role="status">${esc(auth.info)}</div>` : ''}
+        <button class="btn pri" type="submit" ${auth.busy ? 'disabled' : ''}>${auth.busy ? 'Зачекай…' : reg ? 'Створити профіль' : 'Увійти'}</button>
+      </form>
+      <div class="auth-links">
+        ${reg ? `<button class="link" data-act="a-mode" data-v="login">Уже є профіль? Увійти</button>` : `<button class="link" data-act="a-mode" data-v="register">Створити профіль</button><button class="link" data-act="a-reset">Забули пароль?</button>`}
+      </div>
+    </div></div>`;
+  }
+  async function authRun(fn) {
+    auth.busy = true; auth.err = ''; auth.info = ''; render();
+    try { await fn(); } catch (e) { auth.err = cloud.errorText(e); }
+    auth.busy = false; if (authState !== 'in') render();
+  }
+  function keepAuthFields(fn) {
+    const v = (id) => (document.getElementById(id) || {}).value || '';
+    const s = { name: v('a-name'), email: v('a-email') };
+    fn();
+    if (document.getElementById('a-name')) document.getElementById('a-name').value = s.name;
+    if (document.getElementById('a-email')) document.getElementById('a-email').value = s.email;
   }
 
   function topBar() {
@@ -144,11 +216,11 @@
   function feedItem(e) {
     const w = C.workMinutes(e);
     const isToday = e.date === today();
-    return `<button class="item" data-act="edit" data-id="${esc(e.id)}">
+    return `<${readOnly ? 'div' : 'button'} class="item" ${readOnly ? '' : `data-act="edit" data-id="${esc(e.id)}"`}>
       <div class="ico ${isToday ? 'live' : ''}">${ic('check')}</div>
       <div class="tx"><b>${esc(dayLabel(e.date))}</b><span>${esc(typeName(e.type))} · ${esc(e.start)}–${esc(e.end)}${C.num(e.brk) ? ' · перерва ' + C.num(e.brk) + ' хв' : ''}</span></div>
       <div class="rt">${C.num(e.bonus) ? '<span class="pill ok">вихідний</span>' : (C.nightMinutes(e, db.settings) ? '<span class="pill">нічні</span>' : '')}<b>${C.fmtHM(w)}</b></div>
-    </button>`;
+    </${readOnly ? 'div' : 'button'}>`;
   }
 
   function viewHome() {
@@ -259,6 +331,13 @@
       <div class="eyebrow">Оплата і норми</div>
       <h1 class="hello">Налаштування</h1>
       <div class="cols"><div>
+        ${me ? `<div class="sec"><span class="eyebrow">Профіль</span></div>
+        <div class="card prof">
+          <div class="prof-head">${avatar(true)}<div><b>${esc(me.name || 'Без імені')}</b><small>${esc(me.email)}</small></div><span class="pill role-${role}">${ROLES[role]}</span></div>
+          ${membership ? `<div class="note">Проєкт: <b style="color:var(--text)">${esc(membership.projectName)}</b> · керівник ${esc(membership.managerName || '—')}</div>` : (role === 'worker' ? '<div class="note">Ти ще не в проєкті. Керівник може додати тебе за e-mail.</div>' : '')}
+          <label class="lbl">Імʼя<input class="tx" id="p-name" data-prof="name" value="${esc(me.name)}" placeholder="Як тебе звати" autocomplete="name"></label>
+          <button class="btn" data-act="logout">${ic('x')} Вийти з профілю</button>
+        </div>` : ''}
         <div class="sec"><span class="eyebrow">Валюта</span></div>
         <div class="seg">${Object.entries(C.CURRENCIES).map(([k, c]) => `<button class="chip ${st.currency === k ? 'on' : ''}" data-act="cur" data-v="${k}">${c.sym} ${c.name}</button>`).join('')}</div>
         <div class="sec"><span class="eyebrow">Робочий час</span></div>
@@ -288,7 +367,7 @@
         </div>
         <div class="sec"><span class="eyebrow">Дані</span></div>
         <div class="card">
-          <div class="note" style="margin-bottom:12px">Усе зберігається лише на цьому пристрої. Роби копію, щоб не втратити дані або перенести їх на інший пристрій.</div>
+          <div class="note" style="margin-bottom:12px">${me ? 'Усе зберігається у вашому профілі й на цьому пристрої. Копія у файл — на всяк випадок.' : 'Усе зберігається лише на цьому пристрої. Роби копію, щоб не втратити дані або перенести їх на інший пристрій.'}</div>
           <div class="btns">
             <button class="btn" data-act="export">${ic('down')} Excel (CSV)</button>
             <button class="btn" data-act="backup">${ic('down')} Зберегти копію</button>
@@ -297,6 +376,142 @@
           </div>
         </div>
       </div></div>`;
+  }
+
+  // ---------- Команда: проєкти, працівники, користувачі ----------
+  const personName = (uid) => {
+    const p = team.people.find((x) => x.id === uid) || {}, m = team.members.find((x) => x.id === uid) || {};
+    return p.name || m.name || p.email || m.email || 'Без імені';
+  };
+  const personEmail = (uid) => { const p = team.people.find((x) => x.id === uid) || team.members.find((x) => x.id === uid); return (p && p.email) || ''; };
+  // Тимчасово показати дані іншої людини тими самими картками (її валюта й ставки)
+  function asUser(data, fn) {
+    const saved = db, savedRo = readOnly;
+    db = normalize(data); readOnly = true;
+    try { return fn(); } finally { db = saved; readOnly = savedRo; }
+  }
+
+  async function loadTeam(force) {
+    if (!me || !isStaff() || (team.loading && !force)) return;
+    team.loading = true; team.err = '';
+    const seq = ++team.seq; // застосовуємо лише найновіше завантаження
+    try {
+      const mine = role === 'admin' ? null : me.uid;
+      const [projects, members, people, rs] = await Promise.all([cloud.listProjects(mine), cloud.listMembers(mine), cloud.listPeople(), role === 'admin' ? cloud.listRoles() : []]);
+      const users = await Promise.all(members.map((m) => cloud.readUser(m.id).catch(() => null)));
+      if (seq !== team.seq) return;
+      team.projects = projects.sort((x, y) => String(x.name).localeCompare(String(y.name), 'uk'));
+      team.members = members; team.people = people;
+      if (role === 'admin') team.roles = Object.fromEntries(rs.map((r) => [r.id, r.role]));
+      team.users = Object.fromEntries(members.map((m, i) => [m.id, users[i]]));
+      team.loaded = true;
+    } catch (e) { if (seq !== team.seq) return; team.err = cloud.errorText(e); }
+    team.loading = false;
+    if (ui.view === 'team' || ui.view === 'users' || ui.view === 'worker') render();
+  }
+
+  function teamState() {
+    if (team.err) return `<div class="card empty"><b>Не вдалося завантажити</b>${esc(team.err)}<div class="btns" style="margin-top:14px"><button class="btn" data-act="t-reload">Спробувати ще</button></div></div>`;
+    if (!team.loaded) return `<div class="card empty"><div class="spin" style="margin:0 auto"></div></div>`;
+    return '';
+  }
+
+  function memberRow(m) {
+    const d = team.users[m.id];
+    let right = '<span class="sub">ще без записів</span>';
+    if (d) {
+      const s = asUser(d, () => C.monthSummary(db.entries, db.settings, ui.ym));
+      right = `<b>${C.fmtHM(s.workMin)}</b><span class="money">${C.fmtMoney(s.pay.total, normalize(d).settings.currency)}</span>`;
+    }
+    return `<div class="mrow">
+      <span class="ava">${esc(personName(m.id).charAt(0).toUpperCase())}</span>
+      <button class="mtx" data-act="w-open" data-uid="${esc(m.id)}"><b>${esc(personName(m.id))}</b><small>${esc(personEmail(m.id))}</small></button>
+      <div class="mval">${right}</div>
+      <button class="tile-btn sm" data-act="w-open" data-uid="${esc(m.id)}" aria-label="Відкрити години">${ic('eye')}</button>
+      <button class="tile-btn sm danger" data-act="m-del" data-uid="${esc(m.id)}" aria-label="Прибрати з проєкту">${ic('x')}</button>
+    </div>`;
+  }
+
+  function viewTeam() {
+    const st = teamState();
+    const body = st || (team.projects.length ? team.projects.map((p) => {
+      const ms = team.members.filter((m) => m.projectId === p.id);
+      let tot = 0, cur = null;
+      ms.forEach((m) => { const d = team.users[m.id]; if (d) { const n = normalize(d); const s = C.monthSummary(n.entries, n.settings, ui.ym); tot += s.workMin; cur = cur || n.settings.currency; } });
+      return `<div class="card proj">
+        <div class="proj-head">
+          <div class="logo sm">${ic('team')}</div>
+          <div class="proj-tx"><b>${esc(p.name)}</b><small>${role === 'admin' ? 'Керівник: ' + esc(p.ownerName || personName(p.ownerUid)) + ' · ' : ''}${ms.length} ${ms.length === 1 ? 'працівник' : 'працівників'} · ${C.fmtHM(tot)}</small></div>
+          <button class="tile-btn sm" data-act="p-rename" data-pid="${esc(p.id)}" aria-label="Перейменувати">${ic('edit')}</button>
+          <button class="tile-btn sm danger" data-act="p-del" data-pid="${esc(p.id)}" aria-label="Видалити проєкт">${ic('x')}</button>
+        </div>
+        <div class="mlist">${ms.length ? ms.map(memberRow).join('') : '<div class="note" style="padding:6px 2px">Ще немає працівників. Додай за e-mail — людина має один раз увійти в NGL-Salary.</div>'}</div>
+        <form class="addrow" data-form="m-add" data-pid="${esc(p.id)}">
+          <input class="tx" type="email" name="email" inputmode="email" autocomplete="off" placeholder="e-mail працівника" aria-label="E-mail працівника для проєкту ${esc(p.name)}">
+          <button class="btn pri" type="submit">${ic('plus')} Додати</button>
+        </form>
+      </div>`;
+    }).join('') : `<div class="card empty"><b>Ще немає проєктів</b>Створи перший проєкт і додай до нього працівників.</div>`);
+    return topBar() + `
+      <div class="eyebrow">${role === 'admin' ? 'Усі проєкти' : 'Мої проєкти'}</div>
+      <h1 class="hello">Проєкти</h1>
+      ${monthBar()}
+      <form class="addrow card" data-form="p-add" style="margin-top:14px">
+        <input class="tx" name="name" maxlength="60" placeholder="Назва нового проєкту" aria-label="Назва нового проєкту">
+        <button class="btn pri" type="submit">${ic('plus')} Створити</button>
+      </form>
+      <div class="sec"><span class="eyebrow">${team.loaded ? team.projects.length + ' ' + (team.projects.length === 1 ? 'проєкт' : 'проєктів') : ''}</span><button class="link" data-act="t-reload">Оновити</button></div>
+      <div class="projs">${body}</div>`;
+  }
+
+  function viewWorker() {
+    const uidW = ui.worker, d = team.users[uidW];
+    const head = `<div class="top"><button class="tile-btn" data-act="view" data-v="team" aria-label="Назад до проєктів">${ic('back')}</button><div class="brand"><span>${esc(personName(uidW))}</span></div></div>`;
+    if (!d) return head + `<div class="card empty"><b>Ще немає записів</b>${esc(personName(uidW))} ще не вносив(ла) години.</div>`;
+    return asUser(d, () => {
+      const sum = C.monthSummary(db.entries, db.settings, ui.ym);
+      const list = sum.entries.slice().sort((a, b) => (b.date + b.start).localeCompare(a.date + a.start));
+      const mem = team.members.find((m) => m.id === uidW);
+      return head + `
+        <div class="eyebrow">${esc(personEmail(uidW))}${mem ? ' · ' + esc(mem.projectName) : ''}</div>
+        <h1 class="hello">Години працівника</h1>
+        <div class="cols"><div>
+          ${monthBar()}
+          <div class="stats" style="margin-top:14px">
+            <div class="stat"><div class="eyebrow">Години</div><div class="v">${C.fmtHM(sum.workMin)}</div></div>
+            <div class="stat"><div class="eyebrow">Днів</div><div class="v">${sum.workedDays}</div></div>
+            <div class="stat"><div class="eyebrow">Нічні</div><div class="v">${C.fmtHM(sum.nightMin)}</div></div>
+          </div>
+          <div class="sec"><span class="eyebrow">Заробіток</span><span class="eyebrow">${esc(sym())}</span></div>
+          ${earningsCard(sum)}
+          <div class="btns" style="margin-top:12px"><button class="btn" data-act="w-export">${ic('down')} Excel за місяць</button></div>
+        </div><div>
+          <div class="sec"><span class="eyebrow">Записи</span><span class="eyebrow">${list.length}</span></div>
+          <div class="feed">${list.length ? list.map(feedItem).join('') : '<div class="card empty"><b>За цей місяць записів немає</b></div>'}</div>
+        </div></div>`;
+    });
+  }
+
+  function viewUsers() {
+    const st = teamState();
+    const people = team.people.slice().sort((x, y) => String(x.name || x.email).localeCompare(String(y.name || y.email), 'uk'));
+    const rows = people.map((p) => {
+      const r = team.roles[p.id] || 'worker';
+      const m = team.members.find((x) => x.id === p.id);
+      return `<div class="urow">
+        <span class="ava">${esc((p.name || p.email || '?').charAt(0).toUpperCase())}</span>
+        <div class="mtx"><b>${esc(p.name || 'Без імені')}${p.id === me.uid ? ' (ти)' : ''}</b><small>${esc(p.email)}${m ? ' · ' + esc(m.projectName) : ''}</small></div>
+        <select class="tx sel" data-role-uid="${esc(p.id)}" aria-label="Роль: ${esc(p.name || p.email)}" ${p.id === me.uid ? 'disabled' : ''}>
+          ${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${r === k ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>
+      </div>`;
+    }).join('');
+    return topBar() + `
+      <div class="eyebrow">Адміністрування</div>
+      <h1 class="hello">Користувачі</h1>
+      <div class="note" style="margin:-4px 0 14px">Тут зʼявляється кожен, хто хоч раз увійшов у NGL-Salary. Вибери роль: <b>Працівник</b> веде свої години, <b>Керівник</b> створює проєкти й додає працівників, <b>Адмін</b> бачить усе й призначає ролі.</div>
+      <div class="sec"><span class="eyebrow">${team.loaded ? people.length + ' осіб' : ''}</span><button class="link" data-act="t-reload">Оновити</button></div>
+      ${st || `<div class="card ulist">${rows || '<div class="note">Поки нікого немає.</div>'}</div>`}`;
   }
 
   // ---------- Форма запису ----------
@@ -388,7 +603,7 @@
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
-  function exportCsv() {
+  function exportCsv(who) {
     const sum = C.monthSummary(db.entries, db.settings, ui.ym);
     const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const head = ['Дата', 'Початок', 'Кінець', 'Перерва, хв', 'Години', 'Нічні', 'Тип', 'Строчки', 'Тонаж', 'Доплата за вихідний', 'Коментар'];
@@ -399,7 +614,7 @@
     rows.push([], ['Разом годин', C.fmtHM(sum.workMin)], ['Заробіток', numStr(p.total) + ' ' + sym()],
       ['Години', numStr(p.base)], ['Нічні', numStr(p.night)], ['Переробка', numStr(p.over)], ['Строчки', numStr(p.lines)], ['Тонаж', numStr(p.tons)], ['Вихідні', numStr(p.weekend)]);
     const csv = '﻿' + [head, ...rows].map((r) => r.map(q).join(';')).join('\r\n');
-    download(`NGL-Salary-${ui.ym}.csv`, csv, 'text/csv;charset=utf-8');
+    download(`NGL-Salary-${who ? who.replace(/[\\/:*?"<>|]+/g, '_') + '-' : ''}${ui.ym}.csv`, csv, 'text/csv;charset=utf-8');
   }
 
   // ---------- Таймер зміни ----------
@@ -435,8 +650,8 @@
     switch (act) {
       case 'menu': document.body.classList.add('drawer'); break;
       case 'drawer-close': document.body.classList.remove('drawer'); break;
-      case 'view': document.body.classList.remove('drawer'); ui.view = el.dataset.v; render(); window.scrollTo(0, 0); break;
-      case 'month': ui.ym = shiftYm(ui.ym, +el.dataset.k); if (ymOf(ui.sel) !== ui.ym) ui.sel = ui.ym + '-01'; render(); break;
+      case 'view': document.body.classList.remove('drawer'); ui.view = el.dataset.v; render(); window.scrollTo(0, 0); if ((ui.view === 'team' || ui.view === 'users') && !team.loaded) loadTeam(); break;
+      case 'month': ui.ym = shiftYm(ui.ym, +el.dataset.k); if (ymOf(ui.sel) !== ui.ym) ui.sel = ui.ym + '-01'; render(); if (ui.view === 'team' || ui.view === 'worker') loadTeam(true); break;
       case 'sel': ui.sel = el.dataset.d; render(); break;
       case 'add': document.body.classList.remove('drawer'); openSheet(newEntry(el.dataset.d || (ui.view === 'calendar' ? ui.sel : today()))); break;
       case 'edit': { const e = db.entries.find((x) => x.id === el.dataset.id); if (e) openSheet({ ...e }); break; }
@@ -454,16 +669,102 @@
       case 'tier-add': db.settings.weekendTiers = [...(db.settings.weekendTiers || []), 0]; save(); render(); break;
       case 'tier-del': db.settings.weekendTiers = db.settings.weekendTiers.filter((_, i) => i !== +el.dataset.i); save(); render(); break;
       case 'export': exportCsv(); break;
+      case 'w-export': { const d = team.users[ui.worker]; if (d) asUser(d, () => exportCsv(personName(ui.worker))); break; }
+      case 'g-login': authRun(() => cloud.google()); break;
+      case 't-reload': team.loaded = false; render(); loadTeam(true); break;
+      case 'w-open': ui.worker = el.dataset.uid; ui.view = 'worker'; render(); window.scrollTo(0, 0); break;
+      case 'm-del':
+        if (confirm(`Прибрати ${personName(el.dataset.uid)} з проєкту? Записи людини залишаться в її профілі.`)) {
+          cloud.removeMember(el.dataset.uid).then(() => { toast('Прибрано з проєкту'); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
+        }
+        break;
+      case 'p-rename': {
+        const p = team.projects.find((x) => x.id === el.dataset.pid);
+        const name = p && prompt('Нова назва проєкту', p.name);
+        if (name && name.trim()) cloud.renameProject(p.id, name).then(() => loadTeam(true)).catch((e) => toast(cloud.errorText(e), true));
+        break;
+      }
+      case 'p-del': {
+        const p = team.projects.find((x) => x.id === el.dataset.pid);
+        const ms = team.members.filter((m) => m.projectId === el.dataset.pid);
+        if (p && confirm(`Видалити проєкт «${p.name}»?${ms.length ? ' Працівників (' + ms.length + ') буде прибрано з нього, їхні години залишаться.' : ''}`)) {
+          Promise.all(ms.map((m) => cloud.removeMember(m.id))).then(() => cloud.deleteProject(p.id)).then(() => { toast('Проєкт видалено'); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
+        }
+        break;
+      }
+      case 'a-mode': auth.mode = el.dataset.v; auth.err = ''; auth.info = ''; keepAuthFields(render); break;
+      case 'a-reset': {
+        const email = (document.getElementById('a-email') || {}).value || '';
+        if (!email.trim()) { auth.err = 'Введи e-mail, і ми надішлемо посилання для нового пароля.'; keepAuthFields(render); break; }
+        authRun(async () => { await cloud.reset(email); auth.info = 'Лист для зміни пароля надіслано на ' + email.trim() + '.'; });
+        break;
+      }
+      case 'logout':
+        if (confirm('Вийти з профілю на цьому пристрої?')) {
+          try { localStorage.removeItem(keyFor()); } catch (e) { /* */ }
+          cloud.logout().finally(() => location.reload());
+        }
+        break;
       case 'backup': download(`NGL-Salary-копія-${today()}.json`, JSON.stringify({ app: 'NGL-Salary', v: 1, ...db }, null, 2), 'application/json'); break;
       case 'import': document.getElementById('importFile').click(); break;
       case 'wipe':
-        if (confirm('Видалити всі записи й налаштування з цього пристрою? Це не можна скасувати.')) { db = { settings: { ...C.DEFAULT_SETTINGS }, entries: [], running: null }; save(); render(); toast('Усе видалено'); }
+        if (confirm(me ? 'Видалити всі записи й налаштування з профілю (на всіх пристроях)? Це не можна скасувати.' : 'Видалити всі записи й налаштування з цього пристрою? Це не можна скасувати.')) { db = normalize(null); save(); render(); toast('Усе видалено'); }
         break;
     }
   });
 
+  document.addEventListener('submit', (ev) => {
+    const f = ev.target;
+    if (f.dataset.form === 'p-add') {
+      ev.preventDefault();
+      const name = f.elements.name.value.trim();
+      if (!name) return toast('Впиши назву проєкту', true);
+      cloud.createProject(name, me).then(() => { toast('Проєкт створено'); loadTeam(true); }).catch((e) => toast(cloud.errorText(e), true));
+      f.reset();
+      return;
+    }
+    if (f.dataset.form === 'm-add') {
+      ev.preventDefault();
+      const email = f.elements.email.value.trim();
+      const p = team.projects.find((x) => x.id === f.dataset.pid);
+      if (!email || !p) return toast('Впиши e-mail працівника', true);
+      (async () => {
+        const person = await cloud.findPerson(email);
+        if (!person) return toast('Такої людини ще немає. Нехай один раз увійде в NGL-Salary з цим e-mail.', true);
+        const cur = team.members.find((m) => m.id === person.id);
+        if (cur && cur.projectId === p.id) return toast('Ця людина вже в проєкті', true);
+        if (cur && !confirm(`${person.name || person.email} зараз у проєкті «${cur.projectName}». Перевести в «${p.name}»?`)) return;
+        await cloud.addMember(person.id, p, person);
+        toast('Працівника додано'); f.reset(); loadTeam(true);
+      })().catch((e) => toast(e && e.code === 'permission-denied' ? 'Ця людина вже в проєкті іншого керівника. Перевести може адмін.' : cloud.errorText(e), true));
+      return;
+    }
+    if (f.id !== 'authForm') return;
+    ev.preventDefault();
+    const v = (id) => (document.getElementById(id) || {}).value || '';
+    const name = v('a-name'), email = v('a-email'), pass = v('a-pass');
+    authRun(async () => {
+      if (auth.mode !== 'register') return cloud.login(email, pass);
+      await cloud.register(name, email, pass);
+      // імʼя зʼявляється в акаунті вже після входу — оновлюємо профіль і картку для пошуку
+      if (me && name.trim()) { me.name = name.trim(); cloud.savePerson(me); render(); }
+    });
+  });
+
   document.addEventListener('change', (ev) => {
     const t = ev.target;
+    if (t.dataset.roleUid) {
+      const id = t.dataset.roleUid, r = t.value;
+      cloud.setRole(id, r).then(() => { team.roles[id] = r; toast(`${personName(id)}: ${ROLES[r]}`); }).catch((e) => { toast(cloud.errorText(e), true); render(); });
+      return;
+    }
+    if (t.dataset.prof === 'name' && me) {
+      me.name = t.value.trim();
+      cloud.savePerson(me);
+      cloud.rename(me.name).then(() => toast('Імʼя збережено')).catch((e) => toast(cloud.errorText(e), true));
+      renderNav();
+      return;
+    }
     if (t.dataset.set) {
       const k = t.dataset.set;
       db.settings[k] = (k === 'nightFrom' || k === 'nightTo') ? t.value : Math.max(0, C.num(t.value));
@@ -484,7 +785,7 @@
       const entries = d.entries.filter((e) => e && typeof e.date === 'string' && typeof e.start === 'string' && typeof e.end === 'string')
         .map((e) => ({ ...newEntry(e.date), ...e, id: String(e.id || uid()) }));
       if (!confirm(`Замінити поточні дані копією? Записів у копії: ${entries.length}.`)) return;
-      db = { settings: { ...C.DEFAULT_SETTINGS, ...(d.settings || {}) }, entries, running: null };
+      db = normalize({ settings: d.settings, entries });
       save(); render(); toast('Дані відновлено');
     } catch (e) { toast('Не вдалося відкрити файл: ' + e.message, true); }
   });
@@ -493,12 +794,57 @@
 
   // ---------- Рендер ----------
   function render() {
-    renderNav();
+    document.body.classList.toggle('signed-out', authState === 'out' || authState === 'wait');
     const main = document.getElementById('main');
-    main.innerHTML = ui.view === 'calendar' ? viewCalendar() : ui.view === 'settings' ? viewSettings() : viewHome();
+    if (authState === 'wait') { document.getElementById('side').innerHTML = ''; main.innerHTML = '<div class="auth-wrap"><div class="spin" aria-label="Завантаження"></div></div>'; return; }
+    if (authState === 'out') { document.getElementById('side').innerHTML = ''; ui.sheet = null; renderSheet(); main.innerHTML = viewAuth(); return; }
+    renderNav();
+    if ((ui.view === 'team' || ui.view === 'worker') && !isStaff()) ui.view = 'home';
+    if (ui.view === 'users' && role !== 'admin') ui.view = 'home';
+    const V = { calendar: viewCalendar, settings: viewSettings, team: viewTeam, worker: viewWorker, users: viewUsers };
+    main.innerHTML = (V[ui.view] || viewHome)();
     renderSheet();
   }
   render();
+
+  // ---------- Профіль і хмара ----------
+  if (cloud.enabled) {
+    cloud.onUser((u, err) => {
+      if (err) { auth.err = err; if (authState === 'out') render(); return; }
+      if (!u) { me = null; authState = 'out'; render(); return; }
+      const first = !me || me.uid !== u.uid;
+      me = u; authState = 'in';
+      if (first) {
+        cloud.savePerson(me);
+        cloud.watchRole(me.uid, (r) => { const ch = r !== role; role = r; if (ch) { team.loaded = false; render(); } });
+        cloud.watchMembership(me.uid, (m) => { membership = m; if (ui.view === 'settings') render(); });
+        db = load(keyFor());
+        ui.view = 'home';
+        cloud.watch(me.uid, (remote) => {
+          if (!remote) {
+            // Новий профіль: якщо на пристрої вже були записи без профілю — переносимо їх.
+            const old = load(KEY);
+            if (!db.entries.length && old.entries.length && !localStorage.getItem(KEY + ':moved')) {
+              db = old; localStorage.setItem(KEY + ':moved', me.uid);
+              toast('Записи з цього пристрою перенесено у профіль');
+            }
+            save(); render();
+            return;
+          }
+          const r = normalize(remote);
+          if (r.updatedAt > db.updatedAt) {
+            db = r; store();
+            const keepSheet = ui.sheet;
+            render();
+            if (keepSheet) { ui.sheet = keepSheet; renderSheet(); }
+          } else if (r.updatedAt < db.updatedAt) {
+            cloud.push(me.uid, db, true); // на пристрої новіше (зміни без інтернету) — відправляємо
+          }
+        });
+      }
+      render();
+    });
+  }
 
   // Офлайн-робота (коли апка відкрита через http/https, а не як файл).
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

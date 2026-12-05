@@ -20,3 +20,23 @@
 ```
 node --test tests/calc.test.js
 ```
+
+## Профілі та ролі (Firebase)
+Коли у `firebase-config.js` вписані налаштування Firebase, кожен входить у свій профіль
+(Google або e-mail + пароль), а дані синхронізуються між телефоном і ПК. Без інтернету
+програма працює з копією на пристрої й відправляє зміни, коли зʼявиться зв'язок.
+
+Ролі:
+- **Працівник** — веде свої години й налаштування оплати.
+- **Керівник** — створює свої проєкти, додає до них працівників за e-mail, бачить їхні години
+  й заробіток, вивантажує Excel. Чужі записи не змінює.
+- **Адмін** — бачить усі проєкти й усіх користувачів, призначає ролі.
+
+Налаштування Firebase:
+1. Authentication → Sign-in method: увімкнути Google та Email/Password;
+   Settings → Authorized domains: додати `regnumland.github.io`.
+2. Firestore Database → створити базу → вкладка Rules: вставити вміст `firestore.rules` → Publish.
+3. Першого адміна: увійти в програму, потім у Firestore створити колекцію `roles`,
+   документ з ID свого користувача (Authentication → Users → User UID), поле `role` = `admin`.
+
+Збірка модуля Firebase після змін у `src/cloud.js`: `npm install && npm run build`.

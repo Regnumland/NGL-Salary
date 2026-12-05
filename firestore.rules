@@ -1,0 +1,67 @@
+rules_version = '2';
+// NGL-Salary — правила доступу.
+// Ролі: admin (усе), manager (свої проєкти та їхні працівники), worker (лише свої дані).
+// Першого адміна створи вручну: Firestore → колекція roles → документ з ID свого користувача → поле role = "admin".
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function role() {
+      return exists(/databases/$(database)/documents/roles/$(me()))
+        ? get(/databases/$(database)/documents/roles/$(me())).data.role : 'worker';
+    }
+    function isAdmin() { return signedIn() && role() == 'admin'; }
+    function isStaff() { return signedIn() && role() in ['admin', 'manager']; }
+    function managerOf(uid) {
+      return exists(/databases/$(database)/documents/members/$(uid))
+        && get(/databases/$(database)/documents/members/$(uid)).data.managerUid == me();
+    }
+
+    // Години, ставки, налаштування людини. Пише лише вона сама.
+    match /users/{uid} {
+      allow read: if signedIn() && (uid == me() || isAdmin() || managerOf(uid));
+      allow write: if signedIn() && uid == me();
+    }
+
+    // Роль. Змінює лише адмін.
+    match /roles/{uid} {
+      allow read: if signedIn() && (uid == me() || isAdmin());
+      allow list: if isAdmin();
+      allow write: if isAdmin()
+        && request.resource.data.role in ['admin', 'manager', 'worker'];
+    }
+
+    // Імʼя та e-mail — щоб керівник міг знайти працівника.
+    match /people/{uid} {
+      allow get: if signedIn() && (uid == me() || isStaff());
+      allow list: if isStaff();
+      allow write: if signedIn() && uid == me()
+        && request.resource.data.email == request.auth.token.email;
+    }
+
+    // Проєкти керівників.
+    match /projects/{pid} {
+      allow read: if isAdmin() || (isStaff() && resource.data.ownerUid == me())
+        || (signedIn() && exists(/databases/$(database)/documents/members/$(me()))
+            && get(/databases/$(database)/documents/members/$(me())).data.projectId == pid);
+      allow create: if isStaff() && request.resource.data.ownerUid == me();
+      allow update: if isAdmin() || (isStaff() && resource.data.ownerUid == me()
+        && request.resource.data.ownerUid == me());
+      allow delete: if isAdmin() || (isStaff() && resource.data.ownerUid == me());
+    }
+
+    // Хто в якому проєкті. Документ = ID працівника.
+    match /members/{wid} {
+      function ownsProject(pid) {
+        return get(/databases/$(database)/documents/projects/$(pid)).data.ownerUid == me();
+      }
+      allow get: if signedIn() && (wid == me() || isAdmin() || resource.data.managerUid == me());
+      allow list: if isAdmin() || (isStaff() && resource.data.managerUid == me());
+      allow create: if isAdmin() || (isStaff()
+        && request.resource.data.managerUid == me() && ownsProject(request.resource.data.projectId));
+      allow update: if isAdmin() || (isStaff() && resource.data.managerUid == me()
+        && request.resource.data.managerUid == me() && ownsProject(request.resource.data.projectId));
+      allow delete: if isAdmin() || (isStaff() && resource.data.managerUid == me());
+    }
+  }
+}

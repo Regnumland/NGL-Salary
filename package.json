@@ -1,0 +1,13 @@
+{
+  "name": "ngl-salary",
+  "private": true,
+  "description": "NGL-Salary — облік годин і заробітку",
+  "scripts": {
+    "build": "esbuild src/cloud.js --bundle --format=iife --minify --target=es2020,safari15,chrome90 --outfile=cloud.js",
+    "test": "node --test tests/calc.test.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "^13.4.0"
+  }
+}

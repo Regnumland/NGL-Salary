@@ -193,6 +193,75 @@ textarea.ta:focus { border-color: #60a5fa; }
 
 .toast { position: fixed; left: 50%; bottom: 32px; transform: translateX(-50%); background: #16a34a; color: #fff; font-weight: 800; padding: 10px 16px; border-radius: 14px; z-index: 40; box-shadow: 0 10px 30px rgba(0, 0, 0, .4); }
 
+/* ---------- Вхід і профіль ---------- */
+body.signed-out .side, body.signed-out .scrim { display: none; }
+.auth-wrap { min-height: calc(100vh - 80px); min-height: calc(100dvh - 80px); display: grid; place-items: center; }
+.auth { width: 100%; max-width: 420px; padding: 26px 22px; }
+.auth-logo { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 900; }
+.auth .btn { width: 100%; }
+.btn.google { background: #fff; color: #1f2937; border-color: #fff; }
+.btn:disabled { opacity: .6; cursor: default; }
+.or { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.auth-form { display: grid; gap: 12px; }
+.lbl { display: grid; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tx { height: 50px; width: 100%; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .12); background: var(--field); padding: 0 14px; font-size: 16px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--text); outline: 0; }
+.tx:focus { border-color: #60a5fa; }
+.auth-err { padding: 10px 12px; border-radius: 12px; background: rgba(220, 38, 38, .15); border: 1px solid rgba(248, 113, 113, .35); color: #fecaca; font-size: 14px; font-weight: 700; }
+.auth-info { padding: 10px 12px; border-radius: 12px; background: rgba(22, 163, 74, .15); border: 1px solid rgba(74, 222, 128, .35); color: #bbf7d0; font-size: 14px; font-weight: 700; }
+.auth-links { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+.link { border: 0; background: none; padding: 8px 0; color: var(--blue-soft); font-weight: 800; font-size: 14px; }
+.spin { width: 40px; height: 40px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .12); border-top-color: #60a5fa; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ava { width: 40px; height: 40px; border-radius: 13px; flex-shrink: 0; display: grid; place-items: center; background: var(--green-grad); color: #fff; font-weight: 900; font-size: 18px; object-fit: cover; }
+.ava.big { width: 56px; height: 56px; border-radius: 18px; font-size: 24px; }
+.who { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border-radius: 18px; border: 1px solid var(--line); background: var(--glass); text-align: left; }
+.who span { display: grid; min-width: 0; }
+.who b, .who small, .prof-head b, .prof-head small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who small, .prof-head small { color: var(--muted); font-weight: 700; font-size: 12px; }
+.prof { display: grid; gap: 14px; }
+.prof-head { display: flex; align-items: center; gap: 14px; }
+.prof-head div { display: grid; min-width: 0; }
+.prof-head b { font-size: 18px; }
+
+/* ---------- Проєкти й користувачі ---------- */
+.tile-btn.sm { width: 40px; height: 40px; border-radius: 13px; }
+.tile-btn.sm svg { width: 18px; height: 18px; }
+.tile-btn.danger { color: #fca5a5; }
+.logo.sm { width: 42px; height: 42px; border-radius: 13px; }
+.logo.sm svg { width: 22px; height: 22px; }
+.projs { display: grid; gap: 14px; }
+.proj { display: grid; gap: 12px; }
+.proj-head { display: flex; align-items: center; gap: 12px; }
+.proj-tx, .mtx { flex: 1; min-width: 0; display: grid; text-align: left; }
+.proj-tx b { font-size: 18px; }
+.proj-tx small, .mtx small { color: var(--muted); font-weight: 700; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mtx { border: 0; background: none; padding: 0; color: inherit; }
+.mtx b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mlist { display: grid; gap: 8px; }
+.mrow, .urow { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 16px; border: 1px solid var(--line); background: rgba(255, 255, 255, .03); }
+.mval { display: grid; justify-items: end; font-size: 14px; white-space: nowrap; }
+.mval .money { color: var(--green); font-weight: 800; font-size: 13px; }
+.mval .sub { color: var(--muted); font-size: 12px; font-weight: 700; }
+.addrow { display: flex; gap: 10px; }
+.addrow .tx { flex: 1; }
+.addrow .btn { flex-shrink: 0; }
+.ulist { display: grid; gap: 8px; }
+.sel { width: auto; height: 42px; padding: 0 10px; font-size: 15px; flex-shrink: 0; }
+.pill.role-admin { background: rgba(124, 58, 237, .25); color: #ddd6fe; }
+.pill.role-manager { background: rgba(37, 99, 235, .25); color: #bfdbfe; }
+.pill.role-worker { background: rgba(22, 163, 74, .2); color: #bbf7d0; }
+.prof-head .pill { margin-left: auto; flex-shrink: 0; }
+@media (max-width: 400px) {
+  .mrow { flex-wrap: wrap; }
+  .mrow .mtx { flex-basis: calc(100% - 60px); }
+  .mrow .mval { margin-left: 50px; margin-right: auto; justify-items: start; }
+  .addrow { flex-direction: column; }
+  .addrow .tx { flex: none; }
+  .urow { flex-wrap: wrap; }
+  .urow .sel { margin-left: 50px; }
+}
+
 /* ---------- Комп’ютер ---------- */
 @media (min-width: 900px) {
   .side { position: sticky; transform: none; visibility: visible; height: 100vh; height: 100dvh; width: 248px; flex-shrink: 0; z-index: 1; }
