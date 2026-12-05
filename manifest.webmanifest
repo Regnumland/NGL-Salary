@@ -1,0 +1,16 @@
+{
+  "name": "NGL-Salary",
+  "short_name": "NGL-Salary",
+  "description": "Облік робочих годин і заробітку. Працює без інтернету, дані — лише на пристрої.",
+  "lang": "uk",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050b1f",
+  "theme_color": "#050b1f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
