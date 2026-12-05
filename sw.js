@@ -1,5 +1,5 @@
-// NGL-Salary — офлайн-кеш. Нова версія: зміни CACHE.
-const CACHE = 'ngl-salary-v1';
+// NGL-Salary — офлайн-кеш: спершу мережа, без інтернету — збережена копія.
+const CACHE = 'ngl-salary-v2';
 const FILES = ['./', 'index.html', 'style.css', 'calc.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -10,5 +10,9 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
+  // Спершу мережа (щоб оновлення приходили одразу), без інтернету — кеш.
+  e.respondWith(fetch(e.request).then((res) => {
+    if (res.ok && new URL(e.request.url).origin === location.origin) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+    return res;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match('index.html'))));
 });

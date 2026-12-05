@@ -178,7 +178,7 @@
           <div class="ring">
             <svg viewBox="0 0 132 132" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>
               <circle cx="66" cy="66" r="${R}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="16"/>
-              <circle cx="66" cy="66" r="${R}" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${L.toFixed(1)}"/></svg>
+              ${dash > 0.5 ? `<circle cx="66" cy="66" r="${R}" fill="none" stroke="url(#rg)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${L.toFixed(1)}"/>` : ''}</svg>
             <div class="c"><b>${pct}<span style="font-size:18px;color:#c7d2fe">%</span></b><small>НОРМИ</small></div>
           </div>
           <div class="kv">
