@@ -455,3 +455,14 @@ body.signed-out .main { padding-top: calc(12px + env(safe-area-inset-top, 0px));
 .pass > .note { margin-bottom: 10px; }
 .pass > .btn { width: 100%; }
 .pass-form { display: grid; gap: 10px; }
+
+/* ---------- Оновлення ---------- */
+.ver-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; border-top: 1px solid var(--line); }
+.ver-row > div { flex: 1 1 160px; display: grid; gap: 2px; }
+.ver-row .btn { flex: 1 1 200px; }
+.upd { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: max(16px, env(safe-area-inset-bottom)); width: min(420px, calc(100% - 24px)); display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; background: #0b1430; border: 1px solid rgba(96, 165, 250, .45); box-shadow: 0 20px 50px -16px rgba(0, 0, 0, .8); }
+.upd-tx { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.upd-tx small { color: var(--muted); font-weight: 700; font-size: 13px; }
+.upd-bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .1); overflow: hidden; margin-top: 4px; }
+.upd-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .2s; }
+.upd-pct { font-weight: 900; font-size: 18px; }

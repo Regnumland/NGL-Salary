@@ -325,5 +325,17 @@
 "З міркувань безпеки вийди й увійди знову, а потім зміни пароль.": "Ze względów bezpieczeństwa wyloguj się i zaloguj ponownie, a potem zmień hasło.",
 "Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.": "Logujesz się przez Google. Możesz też utworzyć hasło, aby logować się e-mailem — wyślemy link.",
 "Створити пароль": "Utwórz hasło",
-"Лист надіслано на {0}": "Wysłano wiadomość na {0}"
+"Лист надіслано на {0}": "Wysłano wiadomość na {0}",
+"Перевірити оновлення": "Sprawdź aktualizacje",
+"Перевіряю…": "Sprawdzam…",
+"Це актуальна версія": "To najnowsza wersja",
+"Оновлення приходять самі, коли є інтернет": "Aktualizacje przychodzą same, gdy jest internet",
+"У тебе актуальна версія {0}": "Masz najnowszą wersję {0}",
+"Оновлення до версії {0}": "Aktualizacja do wersji {0}",
+"Завантажено {0} з {1} файлів": "Pobrano {0} z {1} plików",
+"Оновлення завантажено": "Aktualizacja pobrana",
+"Перезапустити": "Uruchom ponownie",
+"Не вдалося завантажити оновлення. Спробуй пізніше.": "Nie udało się pobrać aktualizacji. Spróbuj później.",
+"Оновлення працюють, коли застосунок відкрито з сайту.": "Aktualizacje działają, gdy aplikacja jest otwarta ze strony.",
+"Немає зʼєднання. Перевір інтернет.": "Brak połączenia. Sprawdź internet."
 };

@@ -330,6 +330,18 @@ S = [
 ("Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.", "You sign in with Google. You can also create a password to sign in by e-mail — we will send you a link.", "Ты входишь через Google. Можно создать ещё и пароль, чтобы входить по e-mail — мы отправим письмо со ссылкой.", "Logujesz się przez Google. Możesz też utworzyć hasło, aby logować się e-mailem — wyślemy link.", "Logid sisse Google'iga. Võid luua ka parooli, et e-postiga sisse logida — saadame lingi."),
 ("Створити пароль", "Create a password", "Создать пароль", "Utwórz hasło", "Loo parool"),
 ("Лист надіслано на {0}", "Email sent to {0}", "Письмо отправлено на {0}", "Wysłano wiadomość na {0}", "Kiri saadetud aadressile {0}"),
+("Перевірити оновлення", "Check for updates", "Проверить обновления", "Sprawdź aktualizacje", "Otsi uuendusi"),
+("Перевіряю…", "Checking…", "Проверяю…", "Sprawdzam…", "Kontrollin…"),
+("Це актуальна версія", "This is the latest version", "Это актуальная версия", "To najnowsza wersja", "See on uusim versioon"),
+("Оновлення приходять самі, коли є інтернет", "Updates arrive automatically when online", "Обновления приходят сами, когда есть интернет", "Aktualizacje przychodzą same, gdy jest internet", "Uuendused tulevad ise, kui on internet"),
+("У тебе актуальна версія {0}", "You have the latest version {0}", "У тебя актуальная версия {0}", "Masz najnowszą wersję {0}", "Sul on uusim versioon {0}"),
+("Оновлення до версії {0}", "Updating to version {0}", "Обновление до версии {0}", "Aktualizacja do wersji {0}", "Uuendamine versioonile {0}"),
+("Завантажено {0} з {1} файлів", "Downloaded {0} of {1} files", "Загружено {0} из {1} файлов", "Pobrano {0} z {1} plików", "Alla laaditud {0} / {1} faili"),
+("Оновлення завантажено", "Update downloaded", "Обновление загружено", "Aktualizacja pobrana", "Uuendus alla laaditud"),
+("Перезапустити", "Restart", "Перезапустить", "Uruchom ponownie", "Taaskäivita"),
+("Не вдалося завантажити оновлення. Спробуй пізніше.", "Could not download the update. Try again later.", "Не удалось загрузить обновление. Попробуй позже.", "Nie udało się pobrać aktualizacji. Spróbuj później.", "Uuendust ei õnnestunud alla laadida. Proovi hiljem."),
+("Оновлення працюють, коли застосунок відкрито з сайту.", "Updates work when the app is opened from the website.", "Обновления работают, когда приложение открыто с сайта.", "Aktualizacje działają, gdy aplikacja jest otwarta ze strony.", "Uuendused töötavad, kui rakendus on avatud veebilehelt."),
+("Немає зʼєднання. Перевір інтернет.", "No connection. Check your internet.", "Нет соединения. Проверь интернет.", "Brak połączenia. Sprawdź internet.", "Ühendus puudub. Kontrolli internetti."),
 ]
 if __name__ == '__main__':
     import json, os

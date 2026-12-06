@@ -5,12 +5,14 @@
   const C = window.NGLCalc;
   const I18N = window.NGLi18n;
   const T = I18N.t;
-  const VERSION = '0.0.1';
+  const VERSION = '0.0.2'; // такий самий номер — у sw.js
   const KEY = 'ngl-salary:v1';
 
   // ---------- Сховище ----------
   const cloud = window.NGLCloud || { enabled: false };
   let me = null;            // профіль, що увійшов: { uid, name, email, photo }
+  const upd = { state: '', done: 0, total: 0, version: '' }; // state: checking | latest | loading | ready
+  let swReg = null;
   let installEvt = null;    // подія браузера «можна встановити» (ПК, Android)
   const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isInstalled = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
@@ -101,6 +103,7 @@
     lock: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
     bell: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 7 2 7H4s2-2 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
   };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -120,7 +123,6 @@
     { id: 'home', name: T('Години'), icon: 'clock', c: 'green' },
     { id: 'calendar', name: T('Календар'), icon: 'cal', c: 'pink' },
     { act: 'add', name: T('Додати години'), icon: 'plus', c: 'blue' },
-    { act: 'export', name: T('Excel за місяць'), icon: 'down', c: 'teal' },
     { id: 'team', name: T('Проєкти'), icon: 'team', c: 'purple', staff: true },
     { id: 'users', name: T('Користувачі'), icon: 'users', c: 'orange', admin: true },
     { id: 'settings', name: T('Налаштування'), icon: 'gear', c: 'gray' }
@@ -464,7 +466,9 @@
     else body = `<button class="btn pri" data-act="install">${ic('down')} ${T('Скачати для ПК та Android')}</button>
         <div class="note">${T('Встановлюється як звичайна програма: окреме вікно, іконка на робочому столі, працює без інтернету.')}</div>
         <details class="ios-help" data-keep="ios"><summary>${T('Інструкція для iPhone')}</summary>${iosSteps}</details>`;
-    return `<div class="sec"><span class="eyebrow">${T('Застосунок')}</span></div><div class="card inst">${body}</div>`;
+    const verRow = `<div class="ver-row"><div><b>${T('Версія')} ${VERSION} ${T('альфа')}</b><small class="note">${upd.state === 'checking' ? T('Перевіряю…') : upd.state === 'latest' ? T('Це актуальна версія') : T('Оновлення приходять самі, коли є інтернет')}</small></div>
+        <button class="btn" data-act="check-update" ${upd.state === 'checking' || upd.state === 'loading' ? 'disabled' : ''}>${ic('refresh')} ${T('Перевірити оновлення')}</button></div>`;
+    return `<div class="sec"><span class="eyebrow">${T('Застосунок')}</span></div><div class="card inst">${body}${verRow}</div>`;
   }
 
   function viewSettings() {
@@ -849,6 +853,8 @@
         break;
       }
       case 'photo-pick': pickPhoto(); break;
+      case 'check-update': checkUpdate(); break;
+      case 'update-reload': location.reload(); break;
       case 'pass-mail':
         if (me) cloud.reset(me.email).then(() => toast(T('Лист надіслано на {0}', me.email))).catch((e) => toast(cloud.errorText(e), true));
         break;
@@ -1092,14 +1098,43 @@
         });
   }
 
+  // ---------- Оновлення ----------
+  function updBanner() {
+    let el = document.getElementById('updBanner');
+    if (upd.state !== 'loading' && upd.state !== 'ready') { if (el) el.remove(); if (ui.view === 'settings' && authState === 'in') render(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'updBanner'; el.className = 'upd'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    const pct = upd.total ? Math.round(upd.done / upd.total * 100) : 0;
+    el.innerHTML = upd.state === 'ready'
+      ? `<div class="upd-tx"><b>${T('Оновлення завантажено')}</b><small>${T('Версія')} ${esc(upd.version)}</small></div><button class="btn pri sm" data-act="update-reload">${T('Перезапустити')}</button>`
+      : `<div class="upd-tx"><b>${T('Оновлення до версії {0}', esc(upd.version))}</b><small>${T('Завантажено {0} з {1} файлів', upd.done, upd.total)}</small><div class="upd-bar"><i style="width:${pct}%"></i></div></div><span class="upd-pct">${pct}%</span>`;
+  }
+  function checkUpdate() {
+    if (!swReg) return toast(T('Оновлення працюють, коли застосунок відкрито з сайту.'), true);
+    upd.state = 'checking'; upd.asked = true; render();
+    swReg.update().then(() => {
+      if (swReg.installing || swReg.waiting) return; // завантаження покаже смужку
+      upd.state = 'latest'; render();
+      toast(T('У тебе актуальна версія {0}', VERSION));
+    }).catch(() => { upd.state = ''; render(); toast(T('Немає зʼєднання. Перевір інтернет.'), true); });
+  }
+
   // Офлайн-робота (коли апка відкрита через http/https, а не як файл).
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
   window.addEventListener('appinstalled', () => { installEvt = null; toast(T('Застосунок встановлено')); if (ui.view === 'settings') render(); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    // нова версія застосунку — один раз перезавантажуємо сторінку, щоб одразу показати її
+    // нова версія застосунку — показуємо, скільки файлів завантажено, і один раз перезавантажуємо сторінку
     const hadSw = !!navigator.serviceWorker.controller;
     let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadSw && !reloaded && !ui.sheet) { reloaded = true; location.reload(); } });
-    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if ((!hadSw && !upd.asked) || reloaded) return;
+      if (ui.sheet) { upd.state = 'ready'; updBanner(); return; } // не губимо відкриту форму — перезапуск кнопкою
+      reloaded = true; location.reload();
+    });
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      const d = e.data || {};
+      if (d.type === 'update-progress' && (hadSw || upd.asked)) { upd.state = 'loading'; upd.done = d.done; upd.total = d.total; upd.version = d.version; updBanner(); }
+      if (d.type === 'update-failed') { upd.state = ''; updBanner(); toast(T('Не вдалося завантажити оновлення. Спробуй пізніше.'), true); }
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { swReg = r; r.update(); }).catch(() => {});
   }
 })();

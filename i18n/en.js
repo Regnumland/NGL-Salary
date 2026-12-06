@@ -325,5 +325,17 @@
 "З міркувань безпеки вийди й увійди знову, а потім зміни пароль.": "For security, sign out and sign in again, then change the password.",
 "Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.": "You sign in with Google. You can also create a password to sign in by e-mail — we will send you a link.",
 "Створити пароль": "Create a password",
-"Лист надіслано на {0}": "Email sent to {0}"
+"Лист надіслано на {0}": "Email sent to {0}",
+"Перевірити оновлення": "Check for updates",
+"Перевіряю…": "Checking…",
+"Це актуальна версія": "This is the latest version",
+"Оновлення приходять самі, коли є інтернет": "Updates arrive automatically when online",
+"У тебе актуальна версія {0}": "You have the latest version {0}",
+"Оновлення до версії {0}": "Updating to version {0}",
+"Завантажено {0} з {1} файлів": "Downloaded {0} of {1} files",
+"Оновлення завантажено": "Update downloaded",
+"Перезапустити": "Restart",
+"Не вдалося завантажити оновлення. Спробуй пізніше.": "Could not download the update. Try again later.",
+"Оновлення працюють, коли застосунок відкрито з сайту.": "Updates work when the app is opened from the website.",
+"Немає зʼєднання. Перевір інтернет.": "No connection. Check your internet."
 };

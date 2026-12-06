@@ -325,5 +325,17 @@
 "З міркувань безпеки вийди й увійди знову, а потім зміни пароль.": "Turvalisuse huvides logi välja ja uuesti sisse ning muuda siis parool.",
 "Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.": "Logid sisse Google'iga. Võid luua ka parooli, et e-postiga sisse logida — saadame lingi.",
 "Створити пароль": "Loo parool",
-"Лист надіслано на {0}": "Kiri saadetud aadressile {0}"
+"Лист надіслано на {0}": "Kiri saadetud aadressile {0}",
+"Перевірити оновлення": "Otsi uuendusi",
+"Перевіряю…": "Kontrollin…",
+"Це актуальна версія": "See on uusim versioon",
+"Оновлення приходять самі, коли є інтернет": "Uuendused tulevad ise, kui on internet",
+"У тебе актуальна версія {0}": "Sul on uusim versioon {0}",
+"Оновлення до версії {0}": "Uuendamine versioonile {0}",
+"Завантажено {0} з {1} файлів": "Alla laaditud {0} / {1} faili",
+"Оновлення завантажено": "Uuendus alla laaditud",
+"Перезапустити": "Taaskäivita",
+"Не вдалося завантажити оновлення. Спробуй пізніше.": "Uuendust ei õnnestunud alla laadida. Proovi hiljem.",
+"Оновлення працюють, коли застосунок відкрито з сайту.": "Uuendused töötavad, kui rakendus on avatud veebilehelt.",
+"Немає зʼєднання. Перевір інтернет.": "Ühendus puudub. Kontrolli internetti."
 };
