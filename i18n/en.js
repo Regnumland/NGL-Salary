@@ -310,5 +310,20 @@
 "Новий запит на доступ: {0}": "New access request: {0}",
 "Нових повідомлень немає": "No new messages",
 "Тут зʼявлятимуться повідомлення для тебе.": "Messages for you will appear here.",
-"Вийти": "Sign out"
+"Вийти": "Sign out",
+"Змінити пароль": "Change password",
+"Поточний пароль": "Current password",
+"Новий пароль": "New password",
+"Повтори новий пароль": "Repeat the new password",
+"щонайменше 6 символів": "at least 6 characters",
+"Зберегти пароль": "Save password",
+"Забув поточний пароль?": "Forgot your current password?",
+"Пароль змінено": "Password changed",
+"Нові паролі не збігаються.": "The new passwords do not match.",
+"Новий пароль такий самий, як поточний.": "The new password is the same as the current one.",
+"Поточний пароль неправильний.": "The current password is wrong.",
+"З міркувань безпеки вийди й увійди знову, а потім зміни пароль.": "For security, sign out and sign in again, then change the password.",
+"Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.": "You sign in with Google. You can also create a password to sign in by e-mail — we will send you a link.",
+"Створити пароль": "Create a password",
+"Лист надіслано на {0}": "Email sent to {0}"
 };

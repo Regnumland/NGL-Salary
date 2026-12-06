@@ -310,5 +310,20 @@
 "Новий запит на доступ: {0}": "Nowa prośba o dostęp: {0}",
 "Нових повідомлень немає": "Brak nowych wiadomości",
 "Тут зʼявлятимуться повідомлення для тебе.": "Tutaj pojawią się wiadomości dla ciebie.",
-"Вийти": "Wyloguj"
+"Вийти": "Wyloguj",
+"Змінити пароль": "Zmień hasło",
+"Поточний пароль": "Obecne hasło",
+"Новий пароль": "Nowe hasło",
+"Повтори новий пароль": "Powtórz nowe hasło",
+"щонайменше 6 символів": "co najmniej 6 znaków",
+"Зберегти пароль": "Zapisz hasło",
+"Забув поточний пароль?": "Nie pamiętasz obecnego hasła?",
+"Пароль змінено": "Hasło zmienione",
+"Нові паролі не збігаються.": "Nowe hasła nie są takie same.",
+"Новий пароль такий самий, як поточний.": "Nowe hasło jest takie samo jak obecne.",
+"Поточний пароль неправильний.": "Obecne hasło jest nieprawidłowe.",
+"З міркувань безпеки вийди й увійди знову, а потім зміни пароль.": "Ze względów bezpieczeństwa wyloguj się i zaloguj ponownie, a potem zmień hasło.",
+"Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.": "Logujesz się przez Google. Możesz też utworzyć hasło, aby logować się e-mailem — wyślemy link.",
+"Створити пароль": "Utwórz hasło",
+"Лист надіслано на {0}": "Wysłano wiadomość na {0}"
 };

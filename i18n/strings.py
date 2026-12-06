@@ -314,6 +314,22 @@ S = [
 ("Нових повідомлень немає", "No new messages", "Новых сообщений нет", "Brak nowych wiadomości", "Uusi sõnumeid pole"),
 ("Тут зʼявлятимуться повідомлення для тебе.", "Messages for you will appear here.", "Здесь будут появляться сообщения для тебя.", "Tutaj pojawią się wiadomości dla ciebie.", "Siia ilmuvad sulle mõeldud sõnumid."),
 ("Вийти", "Sign out", "Выйти", "Wyloguj", "Logi välja"),
+("Пароль", "Password", "Пароль", "Hasło", "Parool"),
+("Змінити пароль", "Change password", "Сменить пароль", "Zmień hasło", "Muuda parooli"),
+("Поточний пароль", "Current password", "Текущий пароль", "Obecne hasło", "Praegune parool"),
+("Новий пароль", "New password", "Новый пароль", "Nowe hasło", "Uus parool"),
+("Повтори новий пароль", "Repeat the new password", "Повтори новый пароль", "Powtórz nowe hasło", "Korda uut parooli"),
+("щонайменше 6 символів", "at least 6 characters", "не меньше 6 символов", "co najmniej 6 znaków", "vähemalt 6 märki"),
+("Зберегти пароль", "Save password", "Сохранить пароль", "Zapisz hasło", "Salvesta parool"),
+("Забув поточний пароль?", "Forgot your current password?", "Забыл текущий пароль?", "Nie pamiętasz obecnego hasła?", "Unustasid praeguse parooli?"),
+("Пароль змінено", "Password changed", "Пароль изменён", "Hasło zmienione", "Parool muudetud"),
+("Нові паролі не збігаються.", "The new passwords do not match.", "Новые пароли не совпадают.", "Nowe hasła nie są takie same.", "Uued paroolid ei kattu."),
+("Новий пароль такий самий, як поточний.", "The new password is the same as the current one.", "Новый пароль такой же, как текущий.", "Nowe hasło jest takie samo jak obecne.", "Uus parool on sama mis praegune."),
+("Поточний пароль неправильний.", "The current password is wrong.", "Текущий пароль неверный.", "Obecne hasło jest nieprawidłowe.", "Praegune parool on vale."),
+("З міркувань безпеки вийди й увійди знову, а потім зміни пароль.", "For security, sign out and sign in again, then change the password.", "В целях безопасности выйди и войди снова, затем смени пароль.", "Ze względów bezpieczeństwa wyloguj się i zaloguj ponownie, a potem zmień hasło.", "Turvalisuse huvides logi välja ja uuesti sisse ning muuda siis parool."),
+("Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.", "You sign in with Google. You can also create a password to sign in by e-mail — we will send you a link.", "Ты входишь через Google. Можно создать ещё и пароль, чтобы входить по e-mail — мы отправим письмо со ссылкой.", "Logujesz się przez Google. Możesz też utworzyć hasło, aby logować się e-mailem — wyślemy link.", "Logid sisse Google'iga. Võid luua ka parooli, et e-postiga sisse logida — saadame lingi."),
+("Створити пароль", "Create a password", "Создать пароль", "Utwórz hasło", "Loo parool"),
+("Лист надіслано на {0}", "Email sent to {0}", "Письмо отправлено на {0}", "Wysłano wiadomość na {0}", "Kiri saadetud aadressile {0}"),
 ]
 if __name__ == '__main__':
     import json, os

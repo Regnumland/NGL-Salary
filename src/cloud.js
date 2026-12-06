@@ -5,7 +5,7 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, updateProfile, signOut,
-  setPersistence, browserLocalPersistence, browserSessionPersistence
+  setPersistence, browserLocalPersistence, browserSessionPersistence, EmailAuthProvider, reauthenticateWithCredential, updatePassword
 } from 'firebase/auth';
 import { connectAuthEmulator } from 'firebase/auth';
 import {
@@ -22,6 +22,8 @@ const ERR = {
   'auth/email-already-in-use': 'Такий e-mail уже зареєстрований — просто увійди.',
   'auth/invalid-credential': 'Неправильний e-mail або пароль.',
   'auth/wrong-password': 'Неправильний e-mail або пароль.',
+  'auth/current-password': 'Поточний пароль неправильний.',
+  'auth/requires-recent-login': 'З міркувань безпеки вийди й увійди знову, а потім зміни пароль.',
   'auth/user-not-found': 'Такого користувача немає — створи акаунт.',
   'auth/too-many-requests': 'Забагато спроб. Спробуй трохи пізніше.',
   'auth/network-request-failed': 'Немає інтернету. Для першого входу потрібне зʼєднання.',
@@ -77,6 +79,20 @@ if (!cfg || !cfg.apiKey) {
       return r;
     },
     reset: (email) => sendPasswordResetEmail(auth, email.trim()),
+    // Чи входить людина з паролем (а не лише через Google)
+    hasPassword: () => !!(auth.currentUser && auth.currentUser.providerData.some((p) => p.providerId === 'password')),
+    // Зміна пароля: Firebase вимагає ще раз підтвердити поточний пароль
+    async changePassword(current, next) {
+      const u = auth.currentUser;
+      if (!u) throw new Error('no user');
+      try {
+        await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, current));
+      } catch (e) {
+        if (e.code === 'auth/invalid-credential' || e.code === 'auth/wrong-password') e.code = 'auth/current-password';
+        throw e;
+      }
+      await updatePassword(u, next);
+    },
     async rename(name) { if (auth.currentUser) await updateProfile(auth.currentUser, { displayName: name.trim() }); },
     // Слухати документ користувача; cb(data|null, fromServer)
     watch(uid, cb) {

@@ -98,6 +98,7 @@
     camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',
     addsq: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
     bell: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 7 2 7H4s2-2 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
@@ -429,6 +430,26 @@
       <div class="inp"><input id="s-${key}" data-set="${key}" ${isTime ? 'type="time"' : 'inputmode="decimal"'} value="${val}">${unit ? `<em>${unit}</em>` : ''}</div></div>${chips}`;
   }
 
+  // Зміна пароля в профілі (для входу через Google — лист для створення пароля)
+  function passBlock() {
+    if (!cloud.hasPassword()) {
+      return `<details class="pass" data-keep="pass"><summary>${ic('lock')} ${T('Пароль')}</summary>
+        <div class="note">${T('Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.')}</div>
+        <button class="btn" type="button" data-act="pass-mail">${ic('mail')} ${T('Створити пароль')}</button>
+      </details>`;
+    }
+    return `<details class="pass" data-keep="pass"><summary>${ic('lock')} ${T('Змінити пароль')}</summary>
+      <form class="pass-form" data-form="pass" autocomplete="on">
+        <input type="email" name="username" value="${esc(me.email)}" autocomplete="username" hidden>
+        <label class="lbl">${T('Поточний пароль')}<input class="tx" type="password" name="cur" autocomplete="current-password" required></label>
+        <label class="lbl">${T('Новий пароль')}<input class="tx" type="password" name="next" autocomplete="new-password" minlength="6" required placeholder="${T('щонайменше 6 символів')}"></label>
+        <label class="lbl">${T('Повтори новий пароль')}<input class="tx" type="password" name="next2" autocomplete="new-password" minlength="6" required></label>
+        <button class="btn pri" type="submit">${ic('check')} ${T('Зберегти пароль')}</button>
+        <button class="link center" type="button" data-act="pass-mail">${T('Забув поточний пароль?')}</button>
+      </form>
+    </details>`;
+  }
+
   // Встановлення як застосунок: кнопка для ПК та Android, інструкція для iPhone
   function installCard() {
     const iosSteps = `<ol class="steps">
@@ -442,7 +463,7 @@
     else if (isIOS) body = `<b class="inst-h">${T('Як встановити на iPhone')}</b>${iosSteps}`;
     else body = `<button class="btn pri" data-act="install">${ic('down')} ${T('Скачати для ПК та Android')}</button>
         <div class="note">${T('Встановлюється як звичайна програма: окреме вікно, іконка на робочому столі, працює без інтернету.')}</div>
-        <details class="ios-help"><summary>${T('Інструкція для iPhone')}</summary>${iosSteps}</details>`;
+        <details class="ios-help" data-keep="ios"><summary>${T('Інструкція для iPhone')}</summary>${iosSteps}</details>`;
     return `<div class="sec"><span class="eyebrow">${T('Застосунок')}</span></div><div class="card inst">${body}</div>`;
   }
 
@@ -458,6 +479,7 @@
           <div class="prof-head"><button class="ava-edit" data-act="photo-pick" aria-label="${T('Змінити фото')}">${avatar(true)}<span class="ava-cam">${ic('camera')}</span></button><div><b>${esc(me.name || T('Без імені'))}</b><small>${esc(me.email)}</small></div><span class="pill role-${role}">${ROLES[role]}</span></div>
           ${membership ? `<div class="note">${T('Проєкт:')} <b style="color:var(--text)">${esc(membership.projectName)}</b> ${T('· керівник')} ${esc(membership.managerName || '—')}</div>` : (role === 'worker' ? `<div class="note">${T('Ти ще не в проєкті. Керівник може додати тебе за e-mail.')}</div>` : '')}
           <div class="photo-btns"><button class="btn" data-act="photo-pick">${ic('camera')} ${T('Змінити фото')}</button>${myPhoto ? `<button class="btn" data-act="photo-del">${ic('x')} ${T('Прибрати фото')}</button>` : ''}</div>
+          ${passBlock()}
           <label class="lbl">${T('Імʼя')}<input class="tx" id="p-name" data-prof="name" value="${esc(me.name)}" placeholder="${T('Як тебе звати')}" autocomplete="name"></label>
           <button class="btn" data-act="logout">${ic('x')} ${T('Вийти з профілю')}</button>
         </div>` : ''}
@@ -827,6 +849,9 @@
         break;
       }
       case 'photo-pick': pickPhoto(); break;
+      case 'pass-mail':
+        if (me) cloud.reset(me.email).then(() => toast(T('Лист надіслано на {0}', me.email))).catch((e) => toast(cloud.errorText(e), true));
+        break;
       case 'bell': ui.bell = true; renderBell(); break;
       case 'bell-close': if (ev.target === el || el.tagName === 'BUTTON') { ui.bell = false; renderBell(); } break;
       case 'req-ok': case 'req-no': {
@@ -867,6 +892,17 @@
 
   document.addEventListener('submit', (ev) => {
     const f = ev.target;
+    if (f.dataset.form === 'pass') {
+      ev.preventDefault();
+      const cur = f.elements.cur.value, next = f.elements.next.value, next2 = f.elements.next2.value;
+      if (next.length < 6) return toast(T('Пароль має бути щонайменше 6 символів.'), true);
+      if (next !== next2) return toast(T('Нові паролі не збігаються.'), true);
+      if (next === cur) return toast(T('Новий пароль такий самий, як поточний.'), true);
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true;
+      cloud.changePassword(cur, next).then(() => { f.reset(); f.closest('details').open = false; toast(T('Пароль змінено')); })
+        .catch((e) => toast(cloud.errorText(e), true)).finally(() => { btn.disabled = false; });
+      return;
+    }
     if (f.dataset.form === 'p-add') {
       ev.preventDefault();
       const name = f.elements.name.value.trim();
@@ -975,7 +1011,9 @@
     const keyOf = (i) => { const f = i.closest('[data-form]'); return f ? f.dataset.form + '|' + (f.dataset.pid || '') + '|' + i.name : ''; };
     const typed = {}; let focusKey = '';
     main.querySelectorAll('[data-form] input').forEach((i) => { const k = keyOf(i); if (k && i.value) typed[k] = i.value; if (k && i === document.activeElement) focusKey = k; });
+    const opened = [...main.querySelectorAll('details[data-keep][open]')].map((d) => d.dataset.keep);
     main.innerHTML = (V[ui.view] || viewHome)();
+    opened.forEach((k) => { const d = main.querySelector(`details[data-keep="${k}"]`); if (d) d.open = true; });
     main.querySelectorAll('[data-form] input').forEach((i) => { const k = keyOf(i); if (typed[k] !== undefined) i.value = typed[k]; if (k && k === focusKey) i.focus(); });
     renderSheet();
   }

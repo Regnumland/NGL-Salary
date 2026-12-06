@@ -310,5 +310,20 @@
 "Новий запит на доступ: {0}": "Uus juurdepääsutaotlus: {0}",
 "Нових повідомлень немає": "Uusi sõnumeid pole",
 "Тут зʼявлятимуться повідомлення для тебе.": "Siia ilmuvad sulle mõeldud sõnumid.",
-"Вийти": "Logi välja"
+"Вийти": "Logi välja",
+"Змінити пароль": "Muuda parooli",
+"Поточний пароль": "Praegune parool",
+"Новий пароль": "Uus parool",
+"Повтори новий пароль": "Korda uut parooli",
+"щонайменше 6 символів": "vähemalt 6 märki",
+"Зберегти пароль": "Salvesta parool",
+"Забув поточний пароль?": "Unustasid praeguse parooli?",
+"Пароль змінено": "Parool muudetud",
+"Нові паролі не збігаються.": "Uued paroolid ei kattu.",
+"Новий пароль такий самий, як поточний.": "Uus parool on sama mis praegune.",
+"Поточний пароль неправильний.": "Praegune parool on vale.",
+"З міркувань безпеки вийди й увійди знову, а потім зміни пароль.": "Turvalisuse huvides logi välja ja uuesti sisse ning muuda siis parool.",
+"Ти входиш через Google. Можна створити ще й пароль, щоб входити за e-mail — ми надішлемо лист із посиланням.": "Logid sisse Google'iga. Võid luua ka parooli, et e-postiga sisse logida — saadame lingi.",
+"Створити пароль": "Loo parool",
+"Лист надіслано на {0}": "Kiri saadetud aadressile {0}"
 };
