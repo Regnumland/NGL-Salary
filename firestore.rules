@@ -1,6 +1,7 @@
 rules_version = '2';
 // NGL-Salary — правила доступу.
-// Ролі: admin (усе), manager (свої проєкти та їхні працівники), worker (лише свої дані).
+// Ролі: admin (усе), manager (свої проєкти та їхні працівники), worker (лише свої дані),
+// pending (зареєструвався, чекає підтвердження адміна), blocked (доступ закрито).
 // Першого адміна створи вручну: Firestore → колекція roles → документ з ID свого користувача → поле role = "admin".
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -8,8 +9,9 @@ service cloud.firestore {
     function me() { return request.auth.uid; }
     function role() {
       return exists(/databases/$(database)/documents/roles/$(me()))
-        ? get(/databases/$(database)/documents/roles/$(me())).data.role : 'worker';
+        ? get(/databases/$(database)/documents/roles/$(me())).data.role : 'pending';
     }
+    function approved() { return signedIn() && role() in ['admin', 'manager', 'worker']; }
     function isAdmin() { return signedIn() && role() == 'admin'; }
     function isStaff() { return signedIn() && role() in ['admin', 'manager']; }
     function managerOf(uid) {
@@ -19,16 +21,16 @@ service cloud.firestore {
 
     // Години, ставки, налаштування людини. Пише лише вона сама.
     match /users/{uid} {
-      allow read: if signedIn() && (uid == me() || isAdmin() || managerOf(uid));
-      allow write: if signedIn() && uid == me();
+      allow read: if (approved() && uid == me()) || isAdmin() || (isStaff() && managerOf(uid));
+      allow write: if approved() && uid == me();
     }
 
-    // Роль. Змінює лише адмін.
+    // Роль. Змінює лише адмін (так він і підтверджує доступ новим людям).
     match /roles/{uid} {
       allow read: if signedIn() && (uid == me() || isAdmin());
       allow list: if isAdmin();
       allow write: if isAdmin()
-        && request.resource.data.role in ['admin', 'manager', 'worker'];
+        && request.resource.data.role in ['admin', 'manager', 'worker', 'blocked'];
     }
 
     // Імʼя та e-mail — щоб керівник міг знайти працівника.
@@ -36,13 +38,15 @@ service cloud.firestore {
       allow get: if signedIn() && (uid == me() || isStaff());
       allow list: if isStaff();
       allow write: if signedIn() && uid == me()
-        && request.resource.data.email == request.auth.token.email;
+        && request.resource.data.email == request.auth.token.email
+        && (!('photo' in request.resource.data)
+            || (request.resource.data.photo is string && request.resource.data.photo.size() < 150000));
     }
 
     // Проєкти керівників.
     match /projects/{pid} {
       allow read: if isAdmin() || (isStaff() && resource.data.ownerUid == me())
-        || (signedIn() && exists(/databases/$(database)/documents/members/$(me()))
+        || (approved() && exists(/databases/$(database)/documents/members/$(me()))
             && get(/databases/$(database)/documents/members/$(me())).data.projectId == pid);
       allow create: if isStaff() && request.resource.data.ownerUid == me();
       allow update: if isAdmin() || (isStaff() && resource.data.ownerUid == me()
@@ -55,7 +59,7 @@ service cloud.firestore {
       function ownsProject(pid) {
         return get(/databases/$(database)/documents/projects/$(pid)).data.ownerUid == me();
       }
-      allow get: if signedIn() && (wid == me() || isAdmin() || resource.data.managerUid == me());
+      allow get: if (approved() && wid == me()) || isAdmin() || (isStaff() && resource.data.managerUid == me());
       allow list: if isAdmin() || (isStaff() && resource.data.managerUid == me());
       allow create: if isAdmin() || (isStaff()
         && request.resource.data.managerUid == me() && ownsProject(request.resource.data.projectId));

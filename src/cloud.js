@@ -45,7 +45,7 @@ if (!cfg || !cfg.apiKey) {
     connectFirestoreEmulator(fs, '127.0.0.1', 8081);
   }
   const snapList = (q) => getDocs(q).then((r) => r.docs.map((d) => ({ id: d.id, ...d.data() })));
-  let roleUnsub = null, memberUnsub = null;
+  let roleUnsub = null, memberUnsub = null, reqUnsub = null;
   let unsub = null;
   let pushTimer = null;
 
@@ -94,14 +94,31 @@ if (!cfg || !cfg.apiKey) {
     // roles/{uid} змінює лише адмін; першого адміна створюють вручну в консолі Firebase.
     watchRole(uid, cb) {
       if (roleUnsub) roleUnsub();
-      roleUnsub = onSnapshot(doc(fs, 'roles', uid), (s) => cb((s.exists() && s.data().role) || 'worker'), () => cb('worker'));
+      // Немає ролі — людина ще чекає підтвердження адміна. Порожня відповідь із кешу ще нічого не означає.
+      roleUnsub = onSnapshot(doc(fs, 'roles', uid), { includeMetadataChanges: true }, (s) => {
+        if (!s.exists() && s.metadata.fromCache) return;
+        cb((s.exists() && s.data().role) || 'pending');
+      }, () => cb('pending'));
     },
     // Картка людини для пошуку за e-mail (імʼя та пошта, без годин)
+    // merge: не стирає фото, яке людина завантажила раніше
     savePerson(u) {
-      return setDoc(doc(fs, 'people', u.uid), { name: u.name || '', email: u.email || '', emailLower: (u.email || '').toLowerCase(), updatedAt: serverTimestamp() }).catch(() => {});
+      return setDoc(doc(fs, 'people', u.uid), { name: u.name || '', email: u.email || '', emailLower: (u.email || '').toLowerCase(), updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
     },
+    readPerson: (uid) => getDoc(doc(fs, 'people', uid)).then((s) => (s.exists() ? s.data() : null)),
+    // Аватар — маленька картинка (data:image/jpeg), '' — прибрати
+    setPhoto: (u, photo) => setDoc(doc(fs, 'people', u.uid), { photo, email: u.email || '', emailLower: (u.email || '').toLowerCase(), updatedAt: serverTimestamp() }, { merge: true }),
     listPeople: () => snapList(collection(fs, 'people')),
     listRoles: () => snapList(collection(fs, 'roles')),
+    // Для адміна: живий список людей і ролей (запити на доступ)
+    watchRequests(cb) {
+      let people = null, roles = null;
+      const out = () => { if (people && roles) cb(people, roles); };
+      const u1 = onSnapshot(collection(fs, 'people'), (r) => { people = r.docs.map((d) => ({ id: d.id, ...d.data() })); out(); }, () => {});
+      const u2 = onSnapshot(collection(fs, 'roles'), (r) => { roles = Object.fromEntries(r.docs.map((d) => [d.id, d.data().role])); out(); }, () => {});
+      reqUnsub = () => { u1(); u2(); };
+      return reqUnsub;
+    },
     setRole: (uid, role) => setDoc(doc(fs, 'roles', uid), { role, updatedAt: serverTimestamp() }),
     async findPerson(email) {
       const r = await snapList(query(collection(fs, 'people'), where('emailLower', '==', email.trim().toLowerCase())));
@@ -129,6 +146,7 @@ if (!cfg || !cfg.apiKey) {
       if (unsub) unsub();
       if (roleUnsub) roleUnsub();
       if (memberUnsub) memberUnsub();
+      if (reqUnsub) reqUnsub();
       await signOut(auth);
       try { await terminate(fs); await clearIndexedDbPersistence(fs); } catch (e) { /* інша вкладка ще відкрита */ }
     }

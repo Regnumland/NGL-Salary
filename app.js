@@ -11,11 +11,18 @@
   // ---------- Сховище ----------
   const cloud = window.NGLCloud || { enabled: false };
   let me = null;            // профіль, що увійшов: { uid, name, email, photo }
+  let installEvt = null;    // подія браузера «можна встановити» (ПК, Android)
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isInstalled = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  let myPhoto = '';         // завантажений аватар (переважає фото з Google)
   let authState = cloud.enabled ? 'wait' : 'local'; // wait | out | in | local
   const keyFor = () => (me ? KEY + ':' + me.uid : KEY);
-  let role = 'worker';      // admin | manager | worker
+  let role = null;          // admin | manager | worker | pending (чекає підтвердження) | blocked; null — ще не відомо
+  const isApproved = () => role === 'admin' || role === 'manager' || role === 'worker';
+  let requests = [];        // для адміна: люди, які чекають підтвердження доступу
+  let reqUnsub = null, dataStarted = false, welcomed = false;
   let membership = null;    // { projectName, managerName } — якщо працівник у проєкті
-  const ROLES = { admin: T('Адмін'), manager: T('Керівник'), worker: T('Працівник') };
+  const ROLES = { admin: T('Адмін'), manager: T('Керівник'), worker: T('Працівник'), pending: T('Очікує'), blocked: T('Заблоковано') };
   const isStaff = () => role === 'admin' || role === 'manager';
   // Дані команди (для керівника й адміна)
   const team = { seq: 0, loading: false, loaded: false, err: '', projects: [], members: [], people: [], roles: {}, users: {}, open: null };
@@ -88,6 +95,11 @@
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
     back: '<path d="M15 18l-6-6 6-6"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',
+    addsq: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+    bell: '<path d="M6 9a6 6 0 0 1 12 0c0 5 2 7 2 7H4s2-2 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'
   };
   const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -122,9 +134,44 @@
     if (!document.getElementById('scrim')) { const sc = document.createElement('div'); sc.id = 'scrim'; sc.className = 'scrim'; sc.dataset.act = 'drawer-close'; document.body.appendChild(sc); }
   }
 
-  function avatar(big) {
-    const letter = esc(((me && (me.name || me.email)) || '?').trim().charAt(0).toUpperCase());
-    return me && me.photo ? `<img class="ava${big ? ' big' : ''}" src="${esc(me.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="ava${big ? ' big' : ''}">${letter}</span>`;
+  // Кружечок з фото або першою літерою імені
+  function ava(photo, name, big) {
+    const cls = 'ava' + (big ? ' big' : '');
+    if (photo) return `<img class="${cls}" src="${esc(photo)}" alt="" referrerpolicy="no-referrer">`;
+    return `<span class="${cls}">${esc((name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
+  }
+  const avatar = (big) => ava(me && (myPhoto || me.photo), me && (me.name || me.email), big);
+
+  // Окреме поле поза сторінкою: перемальовування під час вибору фото його не загубить
+  function pickPhoto() {
+    if (!me) return;
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.addEventListener('change', () => {
+      const f = inp.files && inp.files[0];
+      if (!f || !me) return;
+      shrinkPhoto(f).then((url) => cloud.setPhoto(me, url).then(() => { myPhoto = url; render(); toast(T('Фото оновлено')); }))
+        .catch((e) => toast(e && e.message === 'img' ? T('Не вдалося відкрити це зображення.') : cloud.errorText(e), true));
+    });
+    inp.click();
+  }
+
+  // Стиснути вибране фото в квадрат 192×192 (JPEG), щоб воно легко влазило в профіль
+  function shrinkPhoto(file) {
+    return new Promise((ok, bad) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const n = 192, side = Math.min(img.naturalWidth, img.naturalHeight);
+        const c = document.createElement('canvas'); c.width = c.height = n;
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff'; g.fillRect(0, 0, n, n);
+        g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, n, n);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); bad(new Error('img')); };
+      img.src = url;
+    });
   }
 
   // ---------- Вхід ----------
@@ -178,8 +225,43 @@
       <button class="tile-btn menu-btn" data-act="menu" aria-label="${T('Меню')}">${ic('menu')}</button>
       <div class="logo">${ic('logo')}</div>
       <div class="brand"><span><span style="color:#22c55e">N</span><span style="color:#86efac">G</span><span style="color:#22c55e">L</span><b>-Salary</b></span></div>
-      <button class="tile-btn add-btn" data-act="add" aria-label="${T('Додати години')}">${ic('plus')}</button>
+      ${bellBtn()}
     </div>`;
+  }
+
+  const bellBtn = () => `<button class="tile-btn bell-btn" data-act="bell" aria-label="${T('Повідомлення')}${requests.length ? ': ' + requests.length : ''}">${ic('mail')}${requests.length ? `<span class="badge">${requests.length > 9 ? '9+' : requests.length}</span>` : ''}</button>`;
+
+  // Панель повідомлень адміна: запити на доступ від нових людей
+  function renderBell() {
+    let el = document.getElementById('bellPanel');
+    if (!ui.bell) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'bellPanel'; el.className = 'bell-bg'; el.dataset.act = 'bell-close'; document.body.appendChild(el); }
+    const rows = requests.map((p) => `<div class="req">
+        ${ava(p.photo, p.name || p.email)}
+        <div class="mtx"><b>${esc(p.name || T('Без імені'))}</b><small>${esc(p.email)}</small></div>
+        <div class="req-btns">
+          <button class="btn pri sm" data-act="req-ok" data-uid="${esc(p.id)}">${ic('check')} ${T('Підтвердити')}</button>
+          <button class="btn danger sm" data-act="req-no" data-uid="${esc(p.id)}" aria-label="${T('Відхилити')}: ${esc(p.name || p.email)}">${ic('x')}</button>
+        </div>
+      </div>`).join('');
+    el.innerHTML = `<div class="bell-panel" role="dialog" aria-label="${T('Повідомлення')}">
+      <div class="bell-head"><b>${T('Повідомлення')}</b><button class="tile-btn sm" data-act="bell-close" aria-label="${T('Закрити')}">${ic('x')}</button></div>
+      ${requests.length ? `<div class="note">${T('Нові люди просять доступ. Після підтвердження вони стануть працівниками — роль можна змінити в розділі «Користувачі».')}</div>${rows}`
+        : role === 'admin' ? `<div class="bell-empty">${ic('mail')}<b>${T('Нових запитів немає')}</b><span class="note">${T('Тут зʼявляться всі, хто зареєструється.')}</span></div>`
+        : `<div class="bell-empty">${ic('mail')}<b>${T('Нових повідомлень немає')}</b><span class="note">${T('Тут зʼявлятимуться повідомлення для тебе.')}</span></div>`}
+    </div>`;
+  }
+
+  // Екран для того, хто ще не має доступу
+  function viewGate() {
+    const blocked = role === 'blocked';
+    return `<div class="auth-wrap"><div class="card gate">
+      <div class="gate-ic ${blocked ? 'no' : ''}">${ic(blocked ? 'x' : 'clock')}</div>
+      <h1>${blocked ? T('Доступ закрито') : T('Чекаємо підтвердження')}</h1>
+      <p class="note">${blocked ? T('Адміністратор не підтвердив доступ для цього акаунта. Якщо це помилка — звернись до свого керівника.') : T('Акаунт створено. Адміністратор має підтвердити доступ — щойно це станеться, NGL-Salary відкриється сам.')}</p>
+      <div class="gate-who">${avatar()}<div class="mtx"><b>${esc(me.name || T('Без імені'))}</b><small>${esc(me.email)}</small></div></div>
+      <button class="btn" data-act="logout">${ic('x')} ${T('Вийти з профілю')}</button>
+    </div></div>`;
   }
 
   function monthBar() {
@@ -288,7 +370,9 @@
   }
   function greet() {
     const h = new Date().getHours();
-    return h < 5 ? T('Доброї ночі!') : h < 12 ? T('Доброго ранку!') : h < 18 ? T('Добрий день!') : T('Добрий вечір!');
+    const g = h < 5 ? T('Доброї ночі!') : h < 12 ? T('Доброго ранку!') : h < 18 ? T('Добрий день!') : T('Добрий вечір!');
+    const first = me && me.name ? me.name.trim().split(/\s+/)[0] : '';
+    return first ? esc(g.replace(/!$/, '') + ', ' + first + '!') : g;
   }
 
   // ---------- Календар ----------
@@ -338,6 +422,23 @@
       <div class="inp"><input id="s-${key}" data-set="${key}" ${isTime ? 'type="time"' : 'inputmode="decimal"'} value="${val}">${unit ? `<em>${unit}</em>` : ''}</div></div>${chips}`;
   }
 
+  // Встановлення як застосунок: кнопка для ПК та Android, інструкція для iPhone
+  function installCard() {
+    const iosSteps = `<ol class="steps">
+        <li>${T('Відкрий цю сторінку в Safari.')}</li>
+        <li>${T('Натисни «Поділитися»')} <span class="kbd">${ic('share')}</span> ${T('внизу екрана.')}</li>
+        <li>${T('Прогорни вниз і вибери «На початковий екран»')} <span class="kbd">${ic('addsq')}</span></li>
+        <li>${T('Натисни «Додати» — іконка NGL-Salary зʼявиться на екрані.')}</li>
+      </ol>`;
+    let body;
+    if (isInstalled()) body = `<div class="note">${ic('check')} ${T('Застосунок уже встановлено на цьому пристрої.')}</div>`;
+    else if (isIOS) body = `<b class="inst-h">${T('Як встановити на iPhone')}</b>${iosSteps}`;
+    else body = `<button class="btn pri" data-act="install">${ic('down')} ${T('Скачати для ПК та Android')}</button>
+        <div class="note">${T('Встановлюється як звичайна програма: окреме вікно, іконка на робочому столі, працює без інтернету.')}</div>
+        <details class="ios-help"><summary>${T('Інструкція для iPhone')}</summary>${iosSteps}</details>`;
+    return `<div class="sec"><span class="eyebrow">${T('Застосунок')}</span></div><div class="card inst">${body}</div>`;
+  }
+
   function viewSettings() {
     const st = db.settings, s = sym();
     const tiers = (st.weekendTiers || []).map((t, i) => `<div class="inp"><em>${i + 1}.</em><input id="tier-${i}" data-tier="${i}" inputmode="decimal" value="${numStr(t)}" aria-label="${T('Доплата за вихідний {0}', i + 1)}"><em>${s}</em><button class="x" data-act="tier-del" data-i="${i}" aria-label="${T('Прибрати суму {0}', i + 1)}">${ic('x')}</button></div>`).join('');
@@ -347,11 +448,13 @@
       <div class="cols"><div>
         ${me ? `<div class="sec"><span class="eyebrow">${T('Профіль')}</span></div>
         <div class="card prof">
-          <div class="prof-head">${avatar(true)}<div><b>${esc(me.name || T('Без імені'))}</b><small>${esc(me.email)}</small></div><span class="pill role-${role}">${ROLES[role]}</span></div>
+          <div class="prof-head"><button class="ava-edit" data-act="photo-pick" aria-label="${T('Змінити фото')}">${avatar(true)}<span class="ava-cam">${ic('camera')}</span></button><div><b>${esc(me.name || T('Без імені'))}</b><small>${esc(me.email)}</small></div><span class="pill role-${role}">${ROLES[role]}</span></div>
           ${membership ? `<div class="note">${T('Проєкт:')} <b style="color:var(--text)">${esc(membership.projectName)}</b> ${T('· керівник')} ${esc(membership.managerName || '—')}</div>` : (role === 'worker' ? `<div class="note">${T('Ти ще не в проєкті. Керівник може додати тебе за e-mail.')}</div>` : '')}
+          <div class="photo-btns"><button class="btn" data-act="photo-pick">${ic('camera')} ${T('Змінити фото')}</button>${myPhoto ? `<button class="btn" data-act="photo-del">${ic('x')} ${T('Прибрати фото')}</button>` : ''}</div>
           <label class="lbl">${T('Імʼя')}<input class="tx" id="p-name" data-prof="name" value="${esc(me.name)}" placeholder="${T('Як тебе звати')}" autocomplete="name"></label>
           <button class="btn" data-act="logout">${ic('x')} ${T('Вийти з профілю')}</button>
         </div>` : ''}
+        ${installCard()}
         <div class="sec"><span class="eyebrow">${T('Мова')}</span></div>
         <div class="card lang-card">${langSelect('settingsLang')}</div>
         <div class="sec"><span class="eyebrow">${T('Валюта')}</span></div>
@@ -399,6 +502,7 @@
     const p = team.people.find((x) => x.id === uid) || {}, m = team.members.find((x) => x.id === uid) || {};
     return p.name || m.name || p.email || m.email || T('Без імені');
   };
+  const personPhoto = (uid) => (me && uid === me.uid && myPhoto) || (team.people.find((x) => x.id === uid) || {}).photo || '';
   const personEmail = (uid) => { const p = team.people.find((x) => x.id === uid) || team.members.find((x) => x.id === uid); return (p && p.email) || ''; };
   // Тимчасово показати дані іншої людини тими самими картками (її валюта й ставки)
   function asUser(data, fn) {
@@ -440,7 +544,7 @@
       right = `<b>${C.fmtHM(s.workMin)}</b><span class="money">${C.fmtMoney(s.pay.total, normalize(d).settings.currency)}</span>`;
     }
     return `<div class="mrow">
-      <span class="ava">${esc(personName(m.id).charAt(0).toUpperCase())}</span>
+      ${ava(personPhoto(m.id), personName(m.id))}
       <button class="mtx" data-act="w-open" data-uid="${esc(m.id)}"><b>${esc(personName(m.id))}</b><small>${esc(personEmail(m.id))}</small></button>
       <div class="mval">${right}</div>
       <button class="tile-btn sm" data-act="w-open" data-uid="${esc(m.id)}" aria-label="${T('Відкрити години')}">${ic('eye')}</button>
@@ -512,13 +616,13 @@
     const st = teamState();
     const people = team.people.slice().sort((x, y) => String(x.name || x.email).localeCompare(String(y.name || y.email), 'uk'));
     const rows = people.map((p) => {
-      const r = team.roles[p.id] || 'worker';
+      const r = team.roles[p.id] || 'pending';
       const m = team.members.find((x) => x.id === p.id);
       return `<div class="urow">
-        <span class="ava">${esc((p.name || p.email || '?').charAt(0).toUpperCase())}</span>
+        ${ava(personPhoto(p.id), p.name || p.email)}
         <div class="mtx"><b>${esc(p.name || T('Без імені'))}${p.id === me.uid ? T(' (ти)') : ''}</b><small>${esc(p.email)}${m ? ' · ' + esc(m.projectName) : ''}</small></div>
         <select class="tx sel" data-role-uid="${esc(p.id)}" aria-label="${T('Роль')}: ${esc(p.name || p.email)}" ${p.id === me.uid ? 'disabled' : ''}>
-          ${Object.entries(ROLES).map(([k, v]) => `<option value="${k}" ${r === k ? 'selected' : ''}>${v}</option>`).join('')}
+          ${Object.entries(ROLES).filter(([k]) => k !== 'pending' || r === 'pending').map(([k, v]) => `<option value="${k}" ${r === k ? 'selected' : ''} ${k === 'pending' ? 'disabled' : ''}>${v}</option>`).join('')}
         </select>
       </div>`;
     }).join('');
@@ -715,6 +819,31 @@
         authRun(async () => { await cloud.reset(email); auth.info = T('Лист для зміни пароля надіслано на ') + email.trim() + '.'; });
         break;
       }
+      case 'photo-pick': pickPhoto(); break;
+      case 'bell': ui.bell = true; renderBell(); break;
+      case 'bell-close': if (ev.target === el || el.tagName === 'BUTTON') { ui.bell = false; renderBell(); } break;
+      case 'req-ok': case 'req-no': {
+        const id = el.dataset.uid, r = act === 'req-ok' ? 'worker' : 'blocked';
+        const who = (requests.find((x) => x.id === id) || {});
+        if (r === 'blocked' && !confirm(T('Відхилити доступ для {0}?', who.name || who.email || ''))) break;
+        el.disabled = true;
+        cloud.setRole(id, r).then(() => { team.roles[id] = r; toast(r === 'worker' ? T('Доступ підтверджено: {0}', who.name || who.email || '') : T('Доступ відхилено')); })
+          .catch((e) => { el.disabled = false; toast(cloud.errorText(e), true); });
+        break;
+      }
+      case 'install':
+        if (installEvt) {
+          const ev = installEvt; installEvt = null;
+          ev.prompt();
+        } else {
+          alert(T('Браузер не дав кнопку встановлення. Відкрий меню браузера (⋮ або ⋯) і вибери «Встановити застосунок» або «Додати на головний екран». Найкраще працює в Chrome або Edge.'));
+        }
+        break;
+      case 'photo-del':
+        if (me && confirm(T('Прибрати фото профілю?'))) {
+          cloud.setPhoto(me, '').then(() => { myPhoto = ''; render(); toast(T('Фото прибрано')); }).catch((e) => toast(cloud.errorText(e), true));
+        }
+        break;
       case 'logout':
         if (confirm(T('Вийти з профілю на цьому пристрої?'))) {
           try { localStorage.removeItem(keyFor()); } catch (e) { /* */ }
@@ -814,7 +943,7 @@
     } catch (e) { toast(T('Не вдалося відкрити файл: ') + e.message, true); }
   });
 
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { document.body.classList.remove('drawer'); if (ui.sheet) { ui.sheet = null; renderSheet(); } } });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { document.body.classList.remove('drawer'); if (ui.bell) { ui.bell = false; renderBell(); } if (ui.sheet) { ui.sheet = null; renderSheet(); } } });
 
   // ---------- Рендер ----------
   function render() {
@@ -822,11 +951,25 @@
     const main = document.getElementById('main');
     if (authState === 'wait') { document.getElementById('side').innerHTML = ''; main.innerHTML = `<div class="auth-wrap"><div class="spin" aria-label="${T('Завантаження')}"></div></div>`; return; }
     if (authState === 'out') { document.getElementById('side').innerHTML = ''; ui.sheet = null; renderSheet(); main.innerHTML = viewAuth(); return; }
+    if (authState === 'in' && !isApproved()) {
+      document.body.classList.add('signed-out');
+      document.getElementById('side').innerHTML = ''; ui.sheet = null; ui.bell = false; renderSheet(); renderBell();
+      main.innerHTML = role ? viewGate() : `<div class="auth-wrap"><div class="spin" aria-label="${T('Завантаження')}"></div></div>`;
+      return;
+    }
     renderNav();
+    renderBell();
     if ((ui.view === 'team' || ui.view === 'worker') && !isStaff()) ui.view = 'home';
     if (ui.view === 'users' && role !== 'admin') ui.view = 'home';
+    // дані команди скинуто (наприклад, змінилась роль) — довантажуємо, щоб не висіла крутилка
+    if ((ui.view === 'team' || ui.view === 'users') && !team.loaded && !team.loading && !team.err) setTimeout(loadTeam);
     const V = { calendar: viewCalendar, settings: viewSettings, team: viewTeam, worker: viewWorker, users: viewUsers };
+    // Те, що людина вже набрала у формах, не губиться при перемальовуванні
+    const keyOf = (i) => { const f = i.closest('[data-form]'); return f ? f.dataset.form + '|' + (f.dataset.pid || '') + '|' + i.name : ''; };
+    const typed = {}; let focusKey = '';
+    main.querySelectorAll('[data-form] input').forEach((i) => { const k = keyOf(i); if (k && i.value) typed[k] = i.value; if (k && i === document.activeElement) focusKey = k; });
     main.innerHTML = (V[ui.view] || viewHome)();
+    main.querySelectorAll('[data-form] input').forEach((i) => { const k = keyOf(i); if (typed[k] !== undefined) i.value = typed[k]; if (k && k === focusKey) i.focus(); });
     renderSheet();
   }
   render();
@@ -839,11 +982,46 @@
       const first = !me || me.uid !== u.uid;
       me = u; authState = 'in';
       if (first) {
+        myPhoto = '';
         cloud.savePerson(me);
-        cloud.watchRole(me.uid, (r) => { const ch = r !== role; role = r; if (ch) { team.loaded = false; render(); } });
-        cloud.watchMembership(me.uid, (m) => { membership = m; if (ui.view === 'settings') render(); });
+        cloud.readPerson(me.uid).then((p) => { if (p && p.photo && me && me.uid === u.uid) { myPhoto = p.photo; render(); } }).catch(() => {});
+        cloud.watchRole(me.uid, (r) => {
+          const ch = r !== role, was = role; role = r;
+          if (isApproved() && !dataStarted) { dataStarted = true; startData(); }
+          if (r === 'admin' && !reqUnsub) watchRequests();
+          if (r !== 'admin' && reqUnsub) { reqUnsub(); reqUnsub = null; requests = []; }
+          if (ch && (was === 'pending' || was === 'blocked') && isApproved() && !welcomed) { welcomed = true; toast(T('Доступ підтверджено. Ласкаво просимо!')); }
+          if (ch) { team.loaded = false; team.loading = false; team.seq++; render(); } // старе завантаження (з іншою роллю) відкидаємо
+        });
         db = load(keyFor());
         ui.view = 'home';
+      }
+      render();
+    });
+  }
+
+  // Для адміна: стежимо за новими реєстраціями
+  function watchRequests() {
+    let known = null; const since = Date.now() - 5000;
+    reqUnsub = cloud.watchRequests((people, roles) => {
+      requests = people.filter((p) => !roles[p.id] || roles[p.id] === 'pending')
+        .sort((x, y) => String(y.updatedAt && y.updatedAt.seconds || 0).localeCompare(String(x.updatedAt && x.updatedAt.seconds || 0), undefined, { numeric: true }));
+      Object.assign(team.roles, roles);
+      const ids = requests.map((p) => p.id);
+      // спливне повідомлення лише про справді нові реєстрації (не про старі запити при вході)
+      if (known) { const fresh = requests.filter((p) => !known.includes(p.id) && p.updatedAt && p.updatedAt.seconds * 1000 > since); if (fresh.length) toast(T('Новий запит на доступ: {0}', fresh[0].name || fresh[0].email)); }
+      known = ids;
+      // оновлюємо лише дзвіночок і панель — щоб не збити те, що адмін зараз вводить
+      document.querySelectorAll('.bell-btn').forEach((b) => { b.outerHTML = bellBtn(); });
+      renderBell();
+      if (ui.view === 'users' && team.loaded && !document.activeElement.matches('input, select, textarea')) render();
+    });
+  }
+
+  // Години людини з хмари — лише після підтвердження доступу
+  function startData() {
+        if (!me) return;
+        cloud.watchMembership(me.uid, (m) => { membership = m; if (ui.view === 'settings') render(); });
         cloud.watch(me.uid, (remote, fromServer) => {
           // Порожня відповідь із кешу ще нічого не означає — чекаємо сервер, щоб не затерти дані в хмарі.
           if (!remote && !fromServer) return;
@@ -867,12 +1045,11 @@
             cloud.push(me.uid, db, true); // на пристрої новіше (зміни без інтернету) — відправляємо
           }
         });
-      }
-      render();
-    });
   }
 
   // Офлайн-робота (коли апка відкрита через http/https, а не як файл).
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; });
+  window.addEventListener('appinstalled', () => { installEvt = null; toast(T('Застосунок встановлено')); if (ui.view === 'settings') render(); });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
