@@ -309,5 +309,6 @@
 "Доступ підтверджено. Ласкаво просимо!": "Dostęp zatwierdzony. Witamy!",
 "Новий запит на доступ: {0}": "Nowa prośba o dostęp: {0}",
 "Нових повідомлень немає": "Brak nowych wiadomości",
-"Тут зʼявлятимуться повідомлення для тебе.": "Tutaj pojawią się wiadomości dla ciebie."
+"Тут зʼявлятимуться повідомлення для тебе.": "Tutaj pojawią się wiadomości dla ciebie.",
+"Вийти": "Wyloguj"
 };

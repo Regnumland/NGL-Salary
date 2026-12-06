@@ -309,5 +309,6 @@
 "Доступ підтверджено. Ласкаво просимо!": "Juurdepääs kinnitatud. Tere tulemast!",
 "Новий запит на доступ: {0}": "Uus juurdepääsutaotlus: {0}",
 "Нових повідомлень немає": "Uusi sõnumeid pole",
-"Тут зʼявлятимуться повідомлення для тебе.": "Siia ilmuvad sulle mõeldud sõnumid."
+"Тут зʼявлятимуться повідомлення для тебе.": "Siia ilmuvad sulle mõeldud sõnumid.",
+"Вийти": "Logi välja"
 };

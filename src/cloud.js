@@ -114,8 +114,9 @@ if (!cfg || !cfg.apiKey) {
     watchRequests(cb) {
       let people = null, roles = null;
       const out = () => { if (people && roles) cb(people, roles); };
-      const u1 = onSnapshot(collection(fs, 'people'), (r) => { people = r.docs.map((d) => ({ id: d.id, ...d.data() })); out(); }, () => {});
-      const u2 = onSnapshot(collection(fs, 'roles'), (r) => { roles = Object.fromEntries(r.docs.map((d) => [d.id, d.data().role])); out(); }, () => {});
+      // лише відповіді сервера: у кеші пристрою ролі можуть бути неповні — людина хибно виглядала б новою
+      const u1 = onSnapshot(collection(fs, 'people'), { includeMetadataChanges: true }, (r) => { if (r.metadata.fromCache) return; people = r.docs.map((d) => ({ id: d.id, ...d.data() })); out(); }, () => {});
+      const u2 = onSnapshot(collection(fs, 'roles'), { includeMetadataChanges: true }, (r) => { if (r.metadata.fromCache) return; roles = Object.fromEntries(r.docs.map((d) => [d.id, d.data().role])); out(); }, () => {});
       reqUnsub = () => { u1(); u2(); };
       return reqUnsub;
     },

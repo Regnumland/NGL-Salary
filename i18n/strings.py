@@ -313,6 +313,7 @@ S = [
 ("Новий запит на доступ: {0}", "New access request: {0}", "Новый запрос на доступ: {0}", "Nowa prośba o dostęp: {0}", "Uus juurdepääsutaotlus: {0}"),
 ("Нових повідомлень немає", "No new messages", "Новых сообщений нет", "Brak nowych wiadomości", "Uusi sõnumeid pole"),
 ("Тут зʼявлятимуться повідомлення для тебе.", "Messages for you will appear here.", "Здесь будут появляться сообщения для тебя.", "Tutaj pojawią się wiadomości dla ciebie.", "Siia ilmuvad sulle mõeldud sõnumid."),
+("Вийти", "Sign out", "Выйти", "Wyloguj", "Logi välja"),
 ]
 if __name__ == '__main__':
     import json, os

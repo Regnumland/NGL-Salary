@@ -114,23 +114,30 @@
   }
 
   // ---------- Навігація ----------
+  // Пункти меню з кольоровими іконками, як у Driver-Aps. act — дія замість переходу.
   const NAV_ALL = [
-    { id: 'home', name: T('Години'), icon: 'clock' },
-    { id: 'calendar', name: T('Календар'), icon: 'cal' },
-    { id: 'team', name: T('Проєкти'), icon: 'team', staff: true },
-    { id: 'users', name: T('Користувачі'), icon: 'users', admin: true },
-    { id: 'settings', name: T('Налаштування'), icon: 'gear' }
+    { id: 'home', name: T('Години'), icon: 'clock', c: 'green' },
+    { id: 'calendar', name: T('Календар'), icon: 'cal', c: 'pink' },
+    { act: 'add', name: T('Додати години'), icon: 'plus', c: 'blue' },
+    { act: 'export', name: T('Excel за місяць'), icon: 'down', c: 'teal' },
+    { id: 'team', name: T('Проєкти'), icon: 'team', c: 'purple', staff: true },
+    { id: 'users', name: T('Користувачі'), icon: 'users', c: 'orange', admin: true },
+    { id: 'settings', name: T('Налаштування'), icon: 'gear', c: 'gray' }
   ];
   const navItems = () => NAV_ALL.filter((n) => (!n.staff || isStaff()) && (!n.admin || role === 'admin'));
 
   function renderNav() {
+    const on = (n) => n.id && (ui.view === n.id || (ui.view === 'worker' && n.id === 'team'));
     document.getElementById('side').innerHTML = `
       <div class="brand"><div class="logo">${ic('logo')}</div><span><span style="color:#22c55e">N</span><span style="color:#86efac">G</span><span style="color:#22c55e">L</span><b style="color:#93c5fd">-Salary</b></span></div>
-      <nav>${navItems().map((n) => `<button class="nav ${ui.view === n.id || (ui.view === 'worker' && n.id === 'team') ? 'on' : ''}" data-act="view" data-v="${n.id}"><span>${ic(n.icon)}</span>${n.name}</button>`).join('')}</nav>
-      <button class="btn pri add" data-act="add">${ic('plus')} ${T('Додати години')}</button>
-      <button class="btn" data-act="export">${ic('down')} ${T('Excel за місяць')}</button>
-      ${me ? `<button class="who" data-act="view" data-v="settings" aria-label="${T('Профіль')}">${avatar()}<span><b>${esc(me.name || T('Без імені'))}</b><small>${ROLES[role]} · ${esc(me.email)}</small></span></button>` : ''}
-      <div class="foot">${me ? T('Дані синхронізуються з вашим профілем. Без інтернету теж працює.') : T('Дані зберігаються лише на цьому пристрої.')}</div>`;
+      <nav>${navItems().map((n) => `<button class="nav ${on(n) ? 'on' : ''}" ${n.act ? `data-act="${n.act}"` : `data-act="view" data-v="${n.id}"`}><span class="ni ni-${n.c}">${ic(n.icon)}</span>${n.name}</button>`).join('')}</nav>
+      <div class="side-foot">
+        ${me ? `<button class="who" data-act="view" data-v="settings" aria-label="${T('Профіль')}">${avatar()}<span><b>${esc(me.name || T('Без імені'))}</b><small>${ROLES[role] || ''}</small></span></button>
+        <div class="who-mail">${esc(me.email)}</div>
+        <button class="btn out" data-act="logout">${T('Вийти')}</button>`
+        : `<div class="foot">${T('Дані зберігаються лише на цьому пристрої.')}</div>`}
+        <p class="ver">${T('Версія')} ${VERSION} ${T('альфа')}</p>
+      </div>`;
     if (!document.getElementById('scrim')) { const sc = document.createElement('div'); sc.id = 'scrim'; sc.className = 'scrim'; sc.dataset.act = 'drawer-close'; document.body.appendChild(sc); }
   }
 

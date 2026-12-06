@@ -309,5 +309,6 @@
 "Доступ підтверджено. Ласкаво просимо!": "Access approved. Welcome!",
 "Новий запит на доступ: {0}": "New access request: {0}",
 "Нових повідомлень немає": "No new messages",
-"Тут зʼявлятимуться повідомлення для тебе.": "Messages for you will appear here."
+"Тут зʼявлятимуться повідомлення для тебе.": "Messages for you will appear here.",
+"Вийти": "Sign out"
 };
